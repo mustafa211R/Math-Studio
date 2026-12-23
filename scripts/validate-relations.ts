@@ -1,0 +1,13 @@
+import assert from 'node:assert';
+import { findRelations } from '../src/engine/relations';
+let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+const a = Array.from({ length: 150 }, () => r() * 5), b = a.map((v) => 1.4 * v + 0.8 + (r() - 0.5) * 1.4), noise = a.map(r);
+const g = a.map((v, i) => Math.sin(v * b[i]) + Math.log(1 + v * v) * Math.exp(-0.02 * b[i]) + 0.15 * Math.cos(v - b[i]) + (r() - 0.5) * 0.14);
+const out = findRelations(['alpha', 'beta', 'gamma', 'noise_col'], [a, b, g, noise]);
+out.relations.forEach((x) => console.log(x.best ? '*' : ' ', x.ms, x.r2.toFixed(5)));
+assert(!out.relations.some((x) => /(∫|d\()noise_col/.test(x.ms)), 'noise used in integral/derivative');
+assert(!out.relations.some((x) => x.ms.includes('noise_col')), 'noise used in a formula');
+assert(out.notes.some((n) => n.name === 'noise_col'));
+const d = a.map((_, i) => 1 + i), z = d.map(() => r() * 20);
+assert.equal(findRelations(['bate', 'dalta', 'zita'], [d.map((v, i) => Math.sqrt(v) + 2 * z[i]), d, z], 'bate').relations[0].ms, 'bate = 2*zita + sqrt(dalta)');
+console.log('relations OK');

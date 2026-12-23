@@ -1,0 +1,1224 @@
+================================================================================
+MATHSTUDIO  (working name)  -  استوديو الرياضيات
+A "VS Code for Mathematics", built on top of the CodeStudio codebase
+Full Project Specification, Version 2.0  (English + Arabic menus)
+================================================================================
+
+File encoding: UTF-8 (needed for the Arabic text in this document).
+
+What changed in version 2.0
+  - The product is now defined as a DIRECT EVOLUTION of CodeStudio (the
+    uploaded codestudio.zip): same workbench, same components, same stack.
+    Section 3 maps every CodeStudio component to its MathStudio equivalent.
+  - The architecture, folder layout, types, themes and shortcuts now follow
+    the real CodeStudio code (React 19, Vite, Tailwind 4, CodeMirror 6).
+  - Arabic is a first-class language: a Language menu, a full Arabic
+    translation of every menu (Section 9), RTL mirroring rules, and Arabic
+    math-input options.
+  - Version 1.0 ideas that conflicted with CodeStudio (block/ProseMirror
+    editor, Zustand, Radix) were replaced; see Section 5.
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS
+--------------------------------------------------------------------------------
+ 1. Vision and Goals
+ 2. What CodeStudio Already Provides (analysis of the uploaded project)
+ 3. CodeStudio -> MathStudio Component Map
+ 4. Layout (the four regions + activity bar + status bar)
+ 5. Technology Stack and Key Decisions
+ 6. The Math Editor (CodeMirror 6 + math language + word-like styling)
+ 7. The Math Engine
+ 8. Feature Specification by Region
+    8.1 Top Bar (menus, quick open, tabs, layout buttons)
+    8.2 Activity Bar and Side Panel
+    8.3 Central Workspace
+    8.4 Bottom Panel (output window)
+    8.5 Status Bar
+    8.6 Command Palette, Settings, Shortcuts
+ 9. Arabic Language Support and Bilingual Menus
+10. Fonts, Styling and Colors (Word-like)
+11. Physics and Science Module
+12. Graphing
+13. Step-by-Step Solutions
+14. Data Models (TypeScript changes to src/types/ide.ts)
+15. Folder Structure
+16. Persistence, Versions (Git-like), Import and Export
+17. Themes and Design Tokens (VS Code look + iOS look on phones)
+18. Mobile and Responsive Behavior
+19. Performance, Security, Privacy
+20. Testing
+21. Build and Deployment
+22. Roadmap (phases, with concrete tasks on the existing code)
+23. Risks and Mitigations
+24. Future Ideas
+25. Glossary
+
+================================================================================
+1. VISION AND GOALS
+================================================================================
+
+MathStudio is an integrated environment for mathematics, in the same way that
+CodeStudio/VS Code is an integrated environment for code. A student opens it,
+writes equations and variables in an editor, presses Run (or just types, with
+auto-evaluate), and sees results, steps and graphs in the bottom panel and a
+typeset preview, all inside the familiar workbench.
+
+Goals
+  - Reuse the proven CodeStudio workbench (title bar, activity bar, sidebar,
+    editor tabs, split editor, preview, bottom panel, status bar, command
+    palette, settings, themes) instead of building a new shell.
+  - Replace "code" with "math": the editor understands equations, variables,
+    functions and units; Run means "evaluate/solve".
+  - Solve and explain: algebra, calculus, linear algebra, statistics and
+    physics, with step-by-step output.
+  - Word-like control over fonts, sizes and colors for worksheets.
+  - Free-form input of variables, numbers and functions.
+  - Web app (PWA) and mobile app (Capacitor) from one TypeScript codebase.
+  - Offline-first; the engine runs on the device.
+  - English and Arabic UI, with full right-to-left (RTL) support.
+
+Non-goals for version 1
+  - Not a programming IDE; not a proof assistant; no live classroom features.
+
+Principles
+  1. Math first: each control exists to write or solve math.
+  2. Keep what works: do not rewrite CodeStudio parts that already work.
+  3. Instant feedback: results update as the student types (debounced).
+  4. Teach, do not only answer: steps and explanations.
+  5. Everything is a file: worksheets live in the Explorer like code files.
+
+================================================================================
+2. WHAT CODESTUDIO ALREADY PROVIDES (analysis of codestudio.zip)
+================================================================================
+
+Project facts (from package.json / metadata.json / source)
+  - Name: CodeStudio. "A browser-based code editor inspired by VS Code with
+    syntax highlighting, file explorer, live preview, integrated terminal,
+    search, and diff viewer."
+  - Stack: React 19, Vite, TypeScript, Tailwind CSS 4 (@tailwindcss/vite),
+    lucide-react icons, JSZip (project export), CodeMirror 6 (state, view,
+    commands, language, autocomplete, search, lint, lezer highlight) with
+    language packs for JS, HTML, CSS, JSON, Markdown, Python.
+  - Template leftovers (AI Studio): @google/genai, express, dotenv. These are
+    not needed by the core editor; keep @google/genai only if an AI tutor is
+    added later, and then only behind a server-side key.
+  - ~7,100 lines in src/: App.tsx (1,684 lines), 16 components, 3 utils,
+    1 data file, 1 types file.
+
+Workbench already implemented
+  - TitleBar: brand icon, menu bar (File, Edit, View, Go, Run, Terminal,
+    Help) with dropdowns, shortcuts and hover-switching; center Quick Open
+    button; right-side toggles (sidebar, bottom panel, split editor, Live
+    Preview button).
+  - ActivityBar: Explorer, Search, Source Control (with change badge), Run and
+    Preview, Themes and Extensions; Keyboard Shortcuts and Settings at the
+    bottom.
+  - Sidebars: ExplorerSidebar (virtual file tree: create, rename, delete,
+    move by drag, duplicate, upload, download, ZIP), SearchSidebar (find and
+    replace across files, case/word/regex options), SourceControlSidebar
+    (commit, discard, per-file diff, commit list), ExtensionsSidebar (themes
+    and editor options), RunSidebar.
+  - CodeEditorPane (CodeMirror 6): tabs, breadcrumbs, minimap, line numbers,
+    fold gutter, bracket matching and auto-close, autocomplete, history
+    (undo/redo), find/replace, rectangular selection, split editor with two
+    panes (primary / secondary), jump-to-line, cursor position reporting.
+  - DiffViewer, PreviewPane (iframe srcDoc with a console/error bridge using
+    postMessage, auto reload), BottomPanel (Terminal, Problems, Output),
+    StatusBar (branch, errors/warnings, Ln/Col, spaces, wrap, encoding,
+    language, theme), CommandPalette (">" for commands, plain text for file
+    quick-open), SettingsModal, ShortcutsModal, toasts.
+  - Terminal commands: help, clear, pwd, whoami, date, echo, ls, cd, cat,
+    open, touch, mkdir, rm, node, wc, find, git, theme.
+  - Themes: Dark+, Light+, GitHub Dark, Monokai (CSS variables --ide-* plus
+    a matching CodeMirror theme).
+  - Persistence: localStorage keys codestudio.files.v1, codestudio.settings.v1,
+    codestudio.commits.v1. Resizable sidebar, bottom panel and preview.
+  - Virtual file system: FileNode {id, name, type, parentId, content,
+    savedContent, language, updatedAt}; "git" = commits storing full snapshots.
+
+Observations that shape this plan (honest assessment)
+  - App.tsx is a 1,684-line component holding almost all state with useState.
+    It works, but adding math features on top will make it unmanageable.
+    Plan: extract state into small hooks/stores (useWorkspace, useLayout,
+    useEngine, useSettings) before adding features (Phase 0).
+  - All user-facing strings are hard-coded English in JSX. Arabic support
+    requires extracting them into a dictionary (Section 9).
+  - Layout uses physical CSS (left/right, ml-/mr-, border-r, left-0, right-3).
+    RTL requires logical properties (Section 9.5 lists the places to fix).
+  - localStorage is limited (about 5 MB) and synchronous. Worksheets with
+    images and history need IndexedDB (Section 16).
+  - The editor is plain text (CodeMirror). Word-like styling therefore needs a
+    style layer on top of the text (Section 6.4).
+  - Fixed pixel sizes and mouse-only resize handles are desktop-oriented;
+    phones need touch handling and bottom sheets (Section 18).
+
+================================================================================
+3. CODESTUDIO -> MATHSTUDIO COMPONENT MAP
+================================================================================
+
+  CodeStudio part              MathStudio equivalent                 Action
+  ---------------------------  ------------------------------------  --------
+  TitleBar                     TitleBar + Format/Insert/Tools/       Adapt
+                               Language menus                        (Sec 8.1)
+  ActivityBar                  Worksheets, Search, Variables,        Adapt
+                               Symbols, Versions, Solve, Packs
+  ExplorerSidebar              Worksheets explorer (.ms files,       Adapt
+                               folders, templates)
+  SearchSidebar                Search worksheets, variables,         Reuse
+                               replace across files
+  SourceControlSidebar         Versions (snapshots, diff of          Reuse
+                               worksheets)
+  ExtensionsSidebar            Themes + Packs (symbol packs,         Adapt
+                               formula packs, language packs)
+  RunSidebar                   Solve sidebar (evaluate options,      Adapt
+                               angle mode, precision, export)
+  (new)                        SymbolsSidebar (symbol palette)       New
+  (new)                        VariablesSidebar (live variables      New
+                               table with sliders)
+  CodeEditorPane               MathEditorPane (CodeMirror 6 +        Adapt
+                               math language + inline results)
+  DiffViewer                   Reuse for worksheet versions          Reuse
+  PreviewPane                  Typeset Preview (KaTeX-rendered       Adapt
+                               worksheet, print layout)
+  BottomPanel (Terminal,       Results, Steps, Graph, Problems,      Adapt
+  Problems, Output)            Console (math command line), Output
+  StatusBar                    Angle mode, precision, units,         Adapt
+                               engine state, Ln/Col, language
+  CommandPalette               Same; adds symbols/functions/         Adapt
+                               templates search
+  SettingsModal                Adds language, math font, angle       Adapt
+                               mode, number format, direction
+  ShortcutsModal               Math shortcuts added                  Adapt
+  FileIcon                     Icons for .ms, .tex, .csv             Adapt
+  utils/codeMirrorTheme        Add math token colors                 Adapt
+  utils/codeRunner             Replaced by utils/mathRunner          Replace
+                               (talks to the engine worker)
+  utils/fileSystem             Keep; add .ms detection, diagnostics  Adapt
+                               scan -> math diagnostics
+  data/defaultWorkspace        Sample worksheets (algebra,           Replace
+                               physics, calculus)
+  types/ide.ts                 Extended types (Section 14)           Adapt
+
+Rule of thumb: about 60% of the existing UI code is reused with label and
+behavior changes; the new work is the math language, the engine, the symbol
+and variable panels, graphing, i18n and styling.
+
+================================================================================
+4. LAYOUT
+================================================================================
+
+Your original brief described four regions (top bar, central workspace, side
+panel, bottom panel). CodeStudio adds an activity bar and a status bar, which
+we keep:
+
+  +----------------------------------------------------------------------+
+  | TITLE BAR: logo | File Edit Insert Format View Go Run Console Tools  |
+  |            Language Help | quick open | layout buttons | Preview     |
+  +----+-----------------+----------------------------------+------------+
+  | A  |  SIDE PANEL     |  EDITOR TABS (worksheet tabs)    |  TYPESET   |
+  | C  |  (Worksheets /  +----------------------------------+  PREVIEW   |
+  | T  |   Search /      |  breadcrumbs: folder > file      | (optional, |
+  | I  |   Variables /   |                                  |  right)    |
+  | V  |   Symbols /     |  CENTRAL WORKSPACE               |            |
+  | I  |   Versions /    |  (math editor, up to 2 panes)    |            |
+  | T  |   Solve /       |                                  |            |
+  | Y  |   Packs)        |                                  |            |
+  |    |                 +----------------------------------+------------+
+  | B  |                 |  BOTTOM PANEL: Results | Steps | Graph |      |
+  | A  |                 |  Problems | Console | Output                  |
+  | R  |                 |                                               |
+  +----+-----------------+-----------------------------------------------+
+  | STATUS BAR: Ln/Col | DEG/RAD | precision | units | engine | language |
+  +----------------------------------------------------------------------+
+
+Where the user's four regions live
+  1. Top bar with tools and tabs = Title Bar (menus + tools) and the tab strip
+     directly under it (as in CodeStudio, tabs belong to the editor pane).
+  2. Central workspace for writing equations = MathEditorPane.
+  3. Side panel with math tools and symbols = Sidebar (Symbols, Variables,
+     Functions, Templates views).
+  4. Bottom panel like VS Code output = BottomPanel (Results, Steps, Graph,
+     Problems, Console, Output).
+
+Behavior (inherited from CodeStudio)
+  - Sidebar, bottom panel and preview are resizable with drag handles
+    (resize-handle-x / resize-handle-y) and can be toggled from the title bar.
+  - Split editor: two worksheets side by side.
+  - Sizes and visibility are remembered (localStorage -> settings store).
+  - In RTL mode the sidebar and activity bar move to the right side and the
+    preview to the left (Section 9.5).
+
+================================================================================
+5. TECHNOLOGY STACK AND KEY DECISIONS
+================================================================================
+
+Kept from CodeStudio
+  - TypeScript (strict), React 19, Vite, Tailwind CSS 4, lucide-react,
+    JSZip, CodeMirror 6, CSS variables (--ide-*) for theming.
+
+Added
+  - Math rendering: KaTeX (fast typesetting for results, preview and inline
+    widgets).
+  - Optional visual formula input: MathLive math-field (used in a popup/
+    "formula builder" and on mobile); the main editing surface stays
+    CodeMirror so everything remains a text file.
+  - Math engine in a Web Worker (Comlink for typed calls): Compute Engine
+    (Cortex) and/or math.js for parsing, numerics, units, matrices; nerdamer
+    or Algebrite for lightweight symbolic work; custom TypeScript rule engine
+    for step-by-step; optional SymPy via Pyodide (lazy loaded) for hard cases.
+  - Graphing: custom Canvas renderer (function-plot or uPlot as fallback).
+  - i18n: small custom dictionary system (en.ts, ar.ts, t() hook) or
+    i18next; ICU plural support for Arabic plural forms.
+  - Storage: IndexedDB through Dexie (replacing localStorage for files).
+  - Packaging: PWA (Workbox) + Capacitor for iOS/Android.
+  - Testing: Vitest, Playwright, Testing Library, fast-check.
+  - State: keep React state but extract into hooks; add Zustand only if the
+    hooks become hard to manage.
+
+Decisions that differ from version 1.0 of this document
+  - CodeMirror 6 instead of ProseMirror/TipTap blocks: it is already in the
+    project, handles large text, undo/redo, search, folding and mobile
+    selection, and supports custom widgets and decorations. Worksheets are
+    therefore TEXT FILES (.ms) with an optional style layer.
+  - No Radix UI: CodeStudio already has its own menus, modals and palettes.
+  - Zustand is optional, not required.
+
+================================================================================
+6. THE MATH EDITOR
+================================================================================
+
+6.1 The MathStudio language (.ms files)
+
+A worksheet is plain text, line by line, with a simple syntax that students
+can type without learning programming:
+
+  # Title line (heading)
+  ## Section
+  "Free text comment between quotes, or a line starting with // "
+  a = 5                          assignment
+  m = 2.5 kg                     assignment with unit
+  f(x) = x^2 - 4                 function definition
+  f(3)                           evaluation
+  2x + 3 = 11                    equation (solved when asked)
+  solve 2x^2 - 5x + 3 = 0        explicit command
+  diff(x^2 sin(x), x)            calculus functions
+  integrate(x^2, x, 0, 3)
+  plot f(x), x = -5..5
+  A = [1 2; 3 4]                 matrix
+  v = 20 m/s ; t = 3 s ; d = v*t unit-aware arithmetic
+  x = 0:0.5:5                    range
+
+Free-form variables, numbers and functions
+  - Variables may have any name: x, y1, v_0, theta, ΔT, and (if enabled)
+    Arabic letters such as س ص ع.
+  - Implicit multiplication (2x, 3(x+1), xy) with a setting for multi-letter
+    names.
+  - Natural phrases are accepted and mapped to commands, e.g. "derivative of
+    x^2 sin x", "solve 2x+3=11" (and Arabic keywords, Section 9.6).
+  - Undefined variables stay symbolic; defined ones are substituted.
+  - Changing a value re-evaluates dependent lines (reactive).
+
+6.2 CodeMirror extensions to build (new files in src/editor/)
+  - mathLanguage.ts: Lezer grammar (or StreamLanguage) for tokens: numbers,
+    units, variables, functions, operators, keywords, comments, headings.
+  - mathAutocomplete.ts: functions, constants, units, user variables,
+    snippets (frac, sqrt, int, sum, matrix).
+  - mathLint.ts: syntax errors, undefined variables, unit mismatches, domain
+    problems; results feed the Problems tab (replaces scanWorkspaceDiagnostics
+    for .ms files).
+  - inlineResults.ts: widget decoration that shows "= value" at the end of
+    each evaluated line (like a notebook), clickable to copy or open steps.
+  - typesetWidgets.ts: lines NOT under the cursor are displayed as KaTeX
+    typeset math (live preview in the editor itself); the line under the
+    cursor shows the editable text.
+  - styleLayer.ts: Word-like styling (Section 6.4).
+  - mathKeymap.ts: shortcuts (Ctrl+Enter evaluate line, Shift+Enter evaluate
+    all, Ctrl+Space autocomplete, Ctrl+M open formula builder).
+  - symbolInsert.ts: command used by the Symbols sidebar to insert at cursor.
+
+6.3 Editor features inherited from CodeStudio
+  Tabs, breadcrumbs, minimap, line numbers, fold gutter (fold sections under
+  headings), bracket matching, auto-closing brackets, history, find/replace,
+  rectangular selection, split panes, jump-to-line, cursor reporting.
+
+6.4 Word-like style layer
+  CodeMirror stores plain text, so styles are stored beside it:
+    styles: StyleSpan[]   // { from, to, fontFamily?, fontSize?, bold?,
+                          //   italic?, underline?, color?, background?,
+                          //   align? (line level) }
+  - Applied with Decoration.mark / Decoration.line; positions are mapped
+    through edits so styles follow the text.
+  - Saved inside the .ms container (Section 16): body text + JSON style
+    sidecar, so the text stays readable by any editor.
+  - Styles also apply to the typeset preview and to PDF export.
+
+6.5 Visual formula builder (optional)
+  A popup with MathLive math-field for fractions, roots, matrices, integrals
+  with a placeholder-navigation UI. On confirm it inserts the equivalent .ms
+  text. This is the main input method on phones.
+
+================================================================================
+7. THE MATH ENGINE
+================================================================================
+
+Runs in a Web Worker so the UI never freezes. Public API (typed):
+
+  engine.evaluate(doc: ParsedWorksheet, options): Promise<EvalResult[]>
+  engine.solve(expr, variable, options): Promise<SolveResult>   // with steps
+  engine.plot(spec): Promise<PlotData>
+  engine.format(value, format): { latex, text }
+  engine.cancel(requestId)
+
+Responsibilities
+  1. Parse text -> AST.  2. Symbolic: simplify, expand, factor, solve,
+  differentiate, integrate, limits, series.  3. Numeric: BigNumber, complex,
+  matrices, statistics.  4. Units and dimensions.  5. Steps.  6. Formatting
+  to LaTeX/plain text.
+
+Evaluation model
+  - Each line is a statement with: defines[] and uses[] names.
+  - Dependency graph; topological re-evaluation of only affected lines;
+    cycle detection with a clear message.
+  - Debounce 250-400 ms for auto-evaluate; Ctrl+Enter for manual.
+  - Results cached by AST hash; cancellation and timeouts.
+  - Errors are friendly ("x is not defined yet", "cannot add m and s").
+
+Run semantics (replaces codeRunner.ts)
+  utils/mathRunner.ts sends the active worksheet to the worker and returns
+  results; App updates: inline results in the editor, the Results/Steps/Graph
+  tabs, and Problems.
+
+Topic coverage by phase
+  Phase 1: arithmetic, algebra, linear/quadratic/polynomial equations,
+           inequalities, functions, trig/log/exp, simple systems.
+  Phase 2: calculus, matrices/vectors, complex numbers, sums and sequences.
+  Phase 3: statistics/probability, basic ODEs, numerical methods.
+
+================================================================================
+8. FEATURE SPECIFICATION BY REGION
+================================================================================
+
+--------------------------------------------------------------------------------
+8.1 TOP BAR  (TitleBar + editor tab strip)
+--------------------------------------------------------------------------------
+
+Menu bar (extends CodeStudio's File / Edit / View / Go / Run / Terminal / Help)
+
+  File      New Worksheet, New Folder, Open Template..., Save, Save All,
+            Import Files..., Export as PDF, Export as LaTeX, Export Project
+            as ZIP, Close Editor, Settings, Reset Starter Workspace
+  Edit      Undo, Redo, Cut, Copy, Paste, Copy as LaTeX, Find in Worksheets,
+            Replace, Format Equation, Toggle Word Wrap
+  Insert    Equation, Heading, Text Note, Graph, Table, Matrix, Symbol...,
+            Function..., Unit..., Template...
+  Format    Font, Size, Bold, Italic, Underline, Strikethrough, Text Color,
+            Highlight, Align Left/Center/Right, Text Direction (LTR/RTL),
+            Clear Formatting
+  View      Command Palette, Show/Hide Sidebar, Show/Hide Panel, Split Editor,
+            Typeset Preview, Minimap, Theme, Zoom In/Out, Full Screen
+  Go        Go to Worksheet..., Go to Line..., Go to Variable...,
+            Search in Workspace
+  Run       Evaluate Current Line, Evaluate All, Auto-evaluate, Show Steps,
+            Stop
+  Console   Toggle Math Console, Clear Console           (was "Terminal")
+  Tools     Angle Mode (Degrees/Radians/Gradians), Precision, Number Format
+            (Auto/Fraction/Decimal/Scientific), Unit System, Check
+            Dimensions
+  Language  English, العربية (Arabic)                    (new, Section 9)
+  Help      Keyboard Shortcuts, Math Reference, Welcome Tour, About
+
+Every item exists in English and Arabic (full table in Section 9.3).
+
+Quick Open (center of the title bar)
+  Same as CodeStudio (Ctrl+P): opens worksheets by name/path. Shows the
+  workspace name.
+
+Layout buttons (right side)
+  Toggle sidebar, toggle bottom panel, split editor, and the "Preview" button
+  (typeset preview), as in CodeStudio.
+
+Format ribbon (new, collapsible row under the menus, desktop and tablet)
+  Undo/Redo | Font family | Font size | B I U S | Text color | Highlight |
+  Alignment | Direction | Insert symbol | Run | Auto-evaluate toggle | DEG/RAD.
+  On phones this ribbon becomes a bar above the keyboard.
+
+Tab strip (CodeMirror pane header, as in CodeStudio)
+  - One tab per open worksheet, unsaved dot, close button, active highlight.
+  - Drag to reorder (new), context menu: rename, duplicate, pin, close
+    others, reveal in Explorer.
+  - Worksheet breadcrumbs under the tabs.
+
+--------------------------------------------------------------------------------
+8.2 ACTIVITY BAR AND SIDE PANEL
+--------------------------------------------------------------------------------
+
+Activity bar icons (top group) and the view each opens:
+
+  1. Worksheets (Explorer)  - file tree of .ms worksheets, folders, templates;
+                              create, rename, delete, drag to move, duplicate,
+                              upload, download, ZIP. (existing code)
+  2. Search                 - find/replace across worksheets (text, variable
+                              names, regex). (existing code)
+  3. Variables              - NEW. Table of variables/functions/constants
+                              defined in the active worksheet: name, value,
+                              unit, type; edit inline; slider for numeric
+                              values (min/max/step); color tag; rename with
+                              refactor (updates all usages); "used by" list.
+  4. Symbols                - NEW. Palette with tabs: Basic, Relations, Greek,
+                              Calculus, Sets and Logic, Geometry, Arrows,
+                              Matrices/Brackets, Physics, Arabic letters.
+                              Search, Recent, Favorites. Click/tap inserts at
+                              the cursor (also a "Functions" list with syntax,
+                              description, example; and "Templates and
+                              Formulas": quadratic formula, kinematics, Ohm's
+                              law, trig identities, etc.).
+  5. Versions               - Source Control renamed: snapshots of worksheets,
+                              commit message, per-file diff (DiffViewer),
+                              discard changes. (existing code)
+  6. Solve                  - Run sidebar adapted: Evaluate line/all, auto-
+                              evaluate toggle, angle mode, precision, number
+                              format, open Typeset Preview, export PDF/ZIP.
+  7. Packs (Extensions)     - Themes and packs: color themes, symbol packs,
+                              formula packs (physics, geometry), language
+                              packs (English, Arabic).
+
+Bottom group: Keyboard Shortcuts, Settings (existing).
+Badges: Versions shows the number of changed worksheets (existing); Variables
+may show the number of undefined names.
+
+--------------------------------------------------------------------------------
+8.3 CENTRAL WORKSPACE
+--------------------------------------------------------------------------------
+
+MathEditorPane (up to two panes, as in CodeStudio's split editor)
+  - Writing: type text syntax or insert from Symbols; the formula builder
+    (Ctrl+M) for visual input.
+  - Live typeset: non-active lines render as KaTeX; the active line is
+    editable text.
+  - Inline results at line ends, e.g.  f(3)  ->  = 5 ; clicking opens Steps.
+  - Autocomplete, bracket matching, auto-close, snippets.
+  - Folding by heading (## Section).
+  - Inline errors: red squiggle + message; hover for suggestion.
+  - Right-click menu: Evaluate line, Show steps, Copy as LaTeX, Plot, Color
+    selection, Insert symbol.
+  - Minimap (optional), line numbers (optional).
+  - Welcome/empty state with "New Worksheet" and "Open Template" actions
+    (like CodeStudio's empty editor state).
+
+Typeset Preview pane (CodeStudio PreviewPane adapted)
+  - Shows the worksheet as a clean document: headings, text, equations
+    typeset with KaTeX, results, graphs, in the chosen fonts and colors.
+  - Auto reload on change (toggle), print layout (A4/Letter), "Export PDF".
+  - Can be opened to the side while editing.
+
+--------------------------------------------------------------------------------
+8.4 BOTTOM PANEL (output window like VS Code)
+--------------------------------------------------------------------------------
+
+Tabs (CodeStudio has Terminal / Problems / Output):
+
+  RESULTS   - final answers of evaluated lines with format toggle (exact,
+              decimal, scientific, fraction); click to jump to the line.
+  STEPS     - step-by-step solution with explanations; collapse minor steps;
+              "insert into worksheet" button.
+  GRAPH     - interactive plot (zoom, pan, trace, roots/intersections,
+              legend, export PNG/SVG).
+  PROBLEMS  - errors/warnings with counts; click jumps to the line
+              (existing mechanism: onJumpToDiagnostic).
+  CONSOLE   - math command line (Terminal adapted): type "solve x^2=4",
+              "plot sin(x)", "diff x^3", plus the existing helper commands
+              (help, clear, ls, cat, open, touch, mkdir, rm, find, wc, date,
+              theme) and new ones (units, const, convert, mode deg|rad,
+              precision N, lang ar|en). Up/Down history, Ctrl+L clear.
+  OUTPUT    - engine logs and messages (existing OutputLogEntry list).
+
+Behavior: resizable by dragging, closable, remembered; badge counts on
+Problems; auto-scroll for Console/Output (existing).
+
+--------------------------------------------------------------------------------
+8.5 STATUS BAR
+--------------------------------------------------------------------------------
+
+Left: Versions (branch name -> "main"), error/warning counts (click opens
+Problems), engine state (Ready / Computing / Error).
+Right: Ln/Col (+ selected count), angle mode (click to cycle DEG/RAD/GRAD),
+precision, number format, unit system, "Wrap", encoding UTF-8, language
+label ("MathStudio"), UI language (EN / ع, click to switch), theme name
+(click to cycle themes, as in CodeStudio).
+
+--------------------------------------------------------------------------------
+8.6 COMMAND PALETTE, SETTINGS, SHORTCUTS
+--------------------------------------------------------------------------------
+
+Command palette (Ctrl/Cmd+Shift+P; plain text = quick open as in CodeStudio)
+  - Commands grouped by category (File, Edit, View, Run, Math, Format,
+    Language...). Added: "Insert matrix 3x3", "Switch to radians",
+    "Solve for x", "Change language to Arabic", "Export PDF".
+  - Searches Arabic and English labels at the same time.
+
+Settings modal (extends CodeStudio's Editor Settings)
+  Existing: color theme, font size, tab size, word wrap, line numbers,
+  minimap, ligatures, auto save, auto reload preview, bracket matching,
+  reset workspace.
+  New: Language (English / العربية), Text direction (Auto / LTR / RTL), UI
+  font, Math font, Angle mode, Precision, Number format, Unit system, Auto-
+  evaluate and delay, Digits style (Western 0-9 / Eastern Arabic ٠-٩),
+  Decimal separator (. or ٫), Show step explanations (on/off).
+
+Keyboard shortcuts (CodeStudio list + math)
+  Ctrl+P quick open | Ctrl+Shift+P palette | Ctrl+S save | Ctrl+B sidebar |
+  Ctrl+` bottom panel | Ctrl+\ split | Ctrl+Shift+F search | Ctrl+F find |
+  Ctrl+W close tab | Ctrl+N new | Ctrl+, settings | Alt+Z wrap | F5 run
+  Added: Ctrl+Enter evaluate line | Shift+Enter evaluate all | Ctrl+M formula
+  builder | Ctrl+Shift+S show steps | Ctrl+B/I/U formatting (when the editor
+  has focus and formatting is enabled; sidebar toggle keeps Ctrl+B outside the
+  editor to avoid the conflict) | Ctrl+Shift+L toggle language.
+
+================================================================================
+9. ARABIC LANGUAGE SUPPORT AND BILINGUAL MENUS
+================================================================================
+
+9.1 Language option
+  - A "Language" menu (اللغة) in the menu bar with two checkable items:
+    English / العربية.
+  - Also in Settings, in the status bar (EN / ع), in the Command Palette, and
+    in the Console ("lang ar").
+  - The choice is saved in settings (EditorSettings.language) and applied
+    instantly without reload: sets <html lang="ar" dir="rtl"> or
+    <html lang="en" dir="ltr">.
+  - First launch: detect navigator.language; if it starts with "ar", offer
+    Arabic.
+
+9.2 Implementation (i18n)
+  src/i18n/en.ts, src/i18n/ar.ts      dictionaries (typed keys)
+  src/i18n/index.ts                    t(key, params), useI18n() hook,
+                                       formatNumber(), formatDate(),
+                                       plural rules (Arabic has 6 forms)
+  Rules
+  - No hard-coded strings in components: replace each label with t('...').
+    CodeStudio files with strings to convert: TitleBar, ActivityBar,
+    ExplorerSidebar, SearchSidebar, SourceControlSidebar, ExtensionsSidebar,
+    RunSidebar, CodeEditorPane, BottomPanel, StatusBar, CommandPalette,
+    SettingsModal, ShortcutsModal, DiffViewer, PreviewPane, toasts and
+    terminal messages in App.tsx, defaultWorkspace.ts.
+  - TypeScript checks that ar.ts has every key that en.ts has.
+  - Menu structure: replace the Record<string, MenuEntry[]> keyed by English
+    names (see TitleBar.tsx) with an array of {id, labelKey, entries}, so
+    renaming a label never breaks logic (the current code uses the English
+    label as the React key and menu name).
+
+9.3 Bilingual menu tables (English | العربية)
+
+  MENU BAR
+    File       | ملف
+    Edit       | تحرير
+    Insert     | إدراج
+    Format     | تنسيق
+    View       | عرض
+    Go         | انتقال
+    Run        | تشغيل
+    Console    | وحدة الحساب
+    Tools      | أدوات
+    Language   | اللغة
+    Help       | مساعدة
+
+  FILE | ملف
+    New Worksheet                 | ورقة عمل جديدة
+    New Folder                    | مجلد جديد
+    Open Template...              | فتح قالب...
+    Save                          | حفظ
+    Save All                      | حفظ الكل
+    Import Files...               | استيراد ملفات...
+    Export as PDF                 | تصدير بصيغة PDF
+    Export as LaTeX               | تصدير بصيغة LaTeX
+    Export Project as ZIP         | تصدير المشروع بصيغة ZIP
+    Close Editor                  | إغلاق المحرر
+    Settings                      | الإعدادات
+    Reset Starter Workspace       | إعادة ضبط مساحة العمل الابتدائية
+
+  EDIT | تحرير
+    Undo                          | تراجع
+    Redo                          | إعادة
+    Cut                           | قص
+    Copy                          | نسخ
+    Paste                         | لصق
+    Copy as LaTeX                 | نسخ بصيغة LaTeX
+    Find in Worksheets            | بحث في أوراق العمل
+    Replace                       | استبدال
+    Format Equation               | تنسيق المعادلة
+    Toggle Word Wrap              | تبديل التفاف الأسطر
+
+  INSERT | إدراج
+    Equation                      | معادلة
+    Heading                       | عنوان
+    Text Note                     | ملاحظة نصية
+    Graph                         | رسم بياني
+    Table                         | جدول
+    Matrix                        | مصفوفة
+    Symbol...                     | رمز...
+    Function...                   | دالة...
+    Unit...                       | وحدة...
+    Template...                   | قالب...
+
+  FORMAT | تنسيق
+    Font                          | الخط
+    Size                          | الحجم
+    Bold                          | غامق
+    Italic                        | مائل
+    Underline                     | تسطير
+    Strikethrough                 | يتوسطه خط
+    Text Color                    | لون النص
+    Highlight                     | تمييز
+    Align Left                    | محاذاة لليسار
+    Align Center                  | توسيط
+    Align Right                   | محاذاة لليمين
+    Text Direction                | اتجاه النص
+    Left to Right                 | من اليسار إلى اليمين
+    Right to Left                 | من اليمين إلى اليسار
+    Clear Formatting              | مسح التنسيق
+
+  VIEW | عرض
+    Command Palette...            | لوحة الأوامر...
+    Hide Primary Sidebar          | إخفاء الشريط الجانبي
+    Show Primary Sidebar          | إظهار الشريط الجانبي
+    Hide Panel                    | إخفاء اللوحة السفلية
+    Show Panel                    | إظهار اللوحة السفلية
+    Split Editor Right            | تقسيم المحرر
+    Close Split Editor            | إغلاق تقسيم المحرر
+    Show Typeset Preview          | إظهار المعاينة المنسقة
+    Hide Typeset Preview          | إخفاء المعاينة المنسقة
+    Toggle Minimap                | تبديل الخريطة المصغرة
+    Color Theme                   | مظهر الألوان
+    Zoom In                       | تكبير
+    Zoom Out                      | تصغير
+    Full Screen                   | ملء الشاشة
+
+  GO | انتقال
+    Go to Worksheet...            | الانتقال إلى ورقة عمل...
+    Go to Line...                 | الانتقال إلى سطر...
+    Go to Variable...             | الانتقال إلى متغير...
+    Search in Workspace           | البحث في مساحة العمل
+
+  RUN | تشغيل
+    Evaluate Current Line         | حساب السطر الحالي
+    Evaluate All                  | حساب الكل
+    Auto-evaluate                 | الحساب التلقائي
+    Show Steps                    | عرض خطوات الحل
+    Stop                          | إيقاف
+
+  CONSOLE | وحدة الحساب
+    Toggle Math Console           | تبديل وحدة الحساب
+    Clear Console                 | مسح وحدة الحساب
+
+  TOOLS | أدوات
+    Angle Mode                    | وضع الزوايا
+    Degrees                       | درجات
+    Radians                       | راديان
+    Gradians                      | غراد
+    Precision                     | الدقة
+    Number Format                 | تنسيق الأرقام
+    Auto                          | تلقائي
+    Fraction                      | كسر
+    Decimal                       | عشري
+    Scientific                    | علمي
+    Unit System                   | نظام الوحدات
+    Check Dimensions              | فحص الأبعاد
+
+  LANGUAGE | اللغة
+    English                       | English
+    العربية                       | العربية
+    (language names are always shown in their own language, so a user who
+     cannot read the current UI language can still find their language)
+
+  HELP | مساعدة
+    Keyboard Shortcuts            | اختصارات لوحة المفاتيح
+    Math Reference                | مرجع الرياضيات
+    Welcome Tour                  | جولة تعريفية
+    About MathStudio              | حول استوديو الرياضيات
+
+  ACTIVITY BAR (tooltips)
+    Worksheets (Ctrl+Shift+E)     | أوراق العمل
+    Search (Ctrl+Shift+F)         | بحث
+    Variables                     | المتغيرات
+    Symbols                       | الرموز
+    Versions                      | الإصدارات
+    Solve (F5)                    | الحل
+    Packs                         | الإضافات
+    Keyboard Shortcuts            | اختصارات لوحة المفاتيح
+    Settings (Ctrl+,)             | الإعدادات
+
+  BOTTOM PANEL TABS
+    Results                       | النتائج
+    Steps                         | الخطوات
+    Graph                         | الرسم البياني
+    Problems                      | المشكلات
+    Console                       | وحدة الحساب
+    Output                        | المخرجات
+
+  STATUS BAR
+    Ln 3, Col 5                   | سطر 3، عمود 5
+    Ready                         | جاهز
+    Computing...                  | جارٍ الحساب...
+    Degrees / Radians             | درجات / راديان
+    Precision: 6                  | الدقة: 6
+    Wrap: On / Off                | الالتفاف: مفعّل / متوقف
+
+  COMMON DIALOG TEXT
+    Save                          | حفظ
+    Cancel                        | إلغاء
+    Close                         | إغلاق
+    Delete                        | حذف
+    Rename                        | إعادة تسمية
+    Duplicate                     | تكرار
+    Search                        | بحث
+    Replace All                   | استبدال الكل
+    Commit                        | تثبيت الإصدار
+    Discard Changes               | تجاهل التغييرات
+    Reset Workspace               | إعادة ضبط مساحة العمل
+
+  Note: translations above are a first draft. Have a native Arabic-speaking
+  teacher review math terms (for example "الراديان", "المشتقة", "التكامل",
+  "المصفوفة") and keep them consistent with the school curriculum used by the
+  target students.
+
+9.4 Math terms in Arabic (for ar.ts and the Functions list)
+    equation معادلة | variable متغير | function دالة | derivative المشتقة |
+    integral التكامل | limit النهاية | matrix مصفوفة | vector متجه |
+    fraction كسر | root جذر | power أس | solution الحل | step خطوة |
+    graph رسم بياني | sum مجموع | unit وحدة | constant ثابت.
+
+9.5 RTL (right-to-left) layout rules
+  - Set dir="rtl" on <html>; the whole workbench mirrors: activity bar and
+    sidebar on the right, preview on the left, dropdown menus open toward the
+    left, tabs flow from the right.
+  - Convert physical CSS to logical CSS (Tailwind 4 supports ms-/me-/ps-/pe-,
+    start-/end-, border-s/border-e, text-start/text-end). Known spots in
+    CodeStudio to change:
+      TitleBar dropdown "absolute left-0"      -> "start-0"
+      ActivityBar "border-r" and active marker "left-0" -> "border-e", "start-0"
+      App.tsx sidebar wrapper "border-r"       -> "border-e"
+      App.tsx resize handles "-ml/-mr"         -> "-ms/-me"; drag math must use
+                                                  direction (mouse delta sign
+                                                  is reversed in RTL)
+      Toasts "right-3"                         -> "end-3"
+      Status bar and tab close buttons         -> logical margins
+      Icons with direction (chevrons, arrows)  -> mirror in RTL
+  - Mathematics is NOT mirrored: equations and the editor lines that contain
+    math use dir="ltr" (unicode-bidi: isolate), so "x^2 + 3 = 7" always reads
+    left to right even inside an Arabic paragraph. Plain text/comment lines
+    follow the paragraph direction (dir="auto").
+  - Numbers: default Western digits 0-9 (universal in math); optional Eastern
+    Arabic digits ٠-٩ for display only (setting). Input accepts both; the
+    engine always normalizes to Western digits.
+  - Decimal and list separators: allow "٫" and "،" as display options; the
+    engine normalizes to "." and ",".
+  - Keyboard shortcuts stay in Latin letters (Ctrl+S).
+  - Fonts: UI font stack with Arabic coverage (IBM Plex Sans Arabic, Noto
+    Sans Arabic, Cairo, Tajawal as options); text/notes font options include
+    Noto Naskh Arabic and Amiri; math font remains STIX Two / Latin Modern.
+    Bundle fonts locally for offline use (woff2, subsetted).
+  - CodeMirror: set EditorView.perLineTextDirection(true) so each line takes
+    its own direction; verify cursor movement and selection in mixed lines.
+  - KaTeX output is LTR; an Arabic-math option can render variable letters in
+    Arabic (س ص ع) when the user types them.
+
+9.6 Arabic input in the math language (optional, Phase 3)
+  - Arabic variable names allowed (س، ص، ع، ل، م).
+  - Arabic keywords as aliases: حل (solve), اشتق (diff), كامل (integrate),
+    ارسم (plot), جذر (sqrt), جا (sin), جتا (cos), ظا (tan), لو (log).
+  - Arabic comma "،" and semicolon "؛" accepted as separators.
+  - Aliases are an input layer only; results are shown in the user's chosen
+    notation.
+
+9.7 Acceptance checklist for Arabic
+  [ ] Every menu, tooltip, dialog, toast and console message is translatable.
+  [ ] Switching language updates the UI instantly and persists.
+  [ ] Layout mirrors correctly; resize handles drag the right direction.
+  [ ] Equations never flip; mixed Arabic/English lines behave.
+  [ ] PDF export keeps Arabic text shaped and RTL (embed Arabic fonts).
+  [ ] Screen reader announces the correct language (lang attribute per block).
+  [ ] Search finds Arabic and English labels; normalization of Arabic letter
+      variants (أ إ آ ا, ى ي, ة ه) in search is optional but recommended.
+
+================================================================================
+10. FONTS, STYLING AND COLORS (Word-like)
+================================================================================
+
+  - Controls: font family, size, bold, italic, underline, strikethrough,
+    text color, highlight color, alignment, direction, headings.
+  - Color picker with palette + custom hex; recent colors.
+  - Term coloring: select part of an expression and color it (to highlight a
+    discriminant, for instance); stored as style spans.
+  - Styles gallery: Title, Heading, Body, Note, Definition, Theorem, Example,
+    Solution (each = font + size + color preset).
+  - Math options: formula size and color, boxed final answers, equation
+    numbering, alignment of derivations at "=".
+  - Storage as semantic spans (Section 6.4), so styles survive export to PDF,
+    DOCX and LaTeX.
+  - Fonts bundled locally (woff2) so the app works offline.
+
+================================================================================
+11. PHYSICS AND SCIENCE MODULE
+================================================================================
+
+  - Unit-aware arithmetic with clear errors on mismatch; automatic conversion
+    and simplification; "Check Dimensions" command (Tools menu).
+  - CODATA constants (c, g, h, k_B, e, G...) in the Symbols/Functions views.
+  - Formula library by topic (kinematics, dynamics, energy, waves, optics,
+    electricity, magnetism, thermodynamics).
+  - Template "Given / Find / Formula / Solve / Answer" for physics problems.
+  - Significant figures and scientific notation; vectors with components,
+    magnitude, dot and cross products.
+  - Later: chemistry helpers, simple circuit diagrams.
+
+================================================================================
+12. GRAPHING
+================================================================================
+
+  - 2D: y=f(x), implicit, parametric, polar, inequalities (shaded); several
+    curves with colors and legend.
+  - Interactive: zoom, pan, trace, tap for coordinates, auto roots,
+    intersections, extrema, asymptotes.
+  - Sliders from the Variables view animate graphs.
+  - Data plots from tables (scatter, line, bar, histogram).
+  - Graph appears in the bottom panel (Graph tab) and in the typeset preview.
+  - Export PNG/SVG. 3D surfaces and a geometry canvas in later phases.
+
+================================================================================
+13. STEP-BY-STEP SOLUTIONS
+================================================================================
+
+  Step = { index, description, beforeLatex, afterLatex, ruleId, level }.
+  - Collapsed to major steps by default; expand for detail.
+  - Hints mode: reveal one step at a time.
+  - Alternative methods (factoring, formula, completing the square).
+  - Verification by substitution.
+  - Explanations are localized: English and Arabic rule texts in ar.ts
+    (e.g. "نطبق القانون العام للمعادلة التربيعية").
+  - Rule library grows over time: linear and quadratic equations, factoring,
+    systems, exponent/log laws, derivative rules, basic integrals, trig
+    identities, fractions.
+
+================================================================================
+14. DATA MODELS (changes to src/types/ide.ts and new types)
+================================================================================
+
+  // existing LanguageId, extended
+  export type LanguageId =
+    | 'mathstudio' | 'latex' | 'csv' | 'markdown' | 'json' | 'plaintext';
+
+  export type ThemeId =
+    | 'dark-plus' | 'light-plus' | 'github-dark' | 'monokai'
+    | 'ios-light' | 'ios-dark';                    // new
+
+  export type SidebarView =
+    | 'explorer' | 'search' | 'variables' | 'symbols'
+    | 'git' | 'run' | 'extensions';
+
+  export type BottomPanelTab =
+    | 'results' | 'steps' | 'graph' | 'problems' | 'console' | 'output';
+
+  export type UiLanguage = 'en' | 'ar';
+
+  export interface StyleSpan {
+    from: number; to: number;
+    fontFamily?: string; fontSize?: number;
+    bold?: boolean; italic?: boolean; underline?: boolean;
+    strike?: boolean; color?: string; background?: string;
+  }
+
+  export interface FileNode {            // existing + new optional fields
+    id: string; name: string; type: 'file' | 'folder';
+    parentId: string | null;
+    content?: string; savedContent?: string;
+    language?: LanguageId; updatedAt: number;
+    styles?: StyleSpan[];                // word-like formatting
+    lineStyles?: Record<number, { align?: 'left'|'center'|'right'|'justify';
+                                  dir?: 'ltr'|'rtl'|'auto' }>;
+  }
+
+  export interface EditorSettings {      // existing + new
+    theme: ThemeId; fontSize: number; tabSize: number; wordWrap: boolean;
+    lineNumbers: boolean; minimap: boolean; fontLigatures: boolean;
+    autoSave: boolean; autoReloadPreview: boolean; bracketMatching: boolean;
+    // new
+    language: UiLanguage;
+    direction: 'auto' | 'ltr' | 'rtl';
+    uiFont: string; mathFont: string;
+    angleMode: 'deg' | 'rad' | 'grad';
+    precision: number;
+    numberFormat: 'auto' | 'fraction' | 'decimal' | 'scientific';
+    unitSystem: 'SI' | 'US';
+    autoEvaluate: boolean; autoEvaluateDelayMs: number;
+    digitStyle: 'western' | 'eastern-arabic';
+    showStepExplanations: boolean;
+  }
+
+  export interface EvalResult {
+    lineId: number; status: 'ok' | 'error' | 'pending';
+    latex?: string; text?: string; value?: unknown;
+    steps?: Step[]; plots?: PlotSpec[];
+    diagnostics: DiagnosticItem[]; durationMs: number;
+  }
+
+  export interface Step {
+    index: number; description: string;
+    beforeLatex: string; afterLatex: string;
+    ruleId?: string; level: 'major' | 'minor';
+  }
+
+  export interface VariableInfo {
+    name: string; kind: 'number'|'vector'|'matrix'|'function'|'symbolic';
+    valueText: string; unit?: string; definedAtLine: number;
+    slider?: { min: number; max: number; step: number };
+    color?: string;
+  }
+
+  // DiagnosticItem, SearchMatch, GitCommit, TerminalLine, OutputLogEntry,
+  // ToastMessage, CommandItem: kept as in CodeStudio.
+  // Add 'messageKey' + params to DiagnosticItem/ToastMessage so they can be
+  // translated at display time.
+
+File formats
+  - .ms   : MathStudio worksheet (UTF-8 text). Styles saved separately (below).
+  - .msw  : zipped package = worksheet.ms + styles.json + assets/ (images)
+            + meta.json (schemaVersion, language, settings snapshot).
+  - Export: .pdf, .tex, .md, .png/.svg, .zip (CodeStudio's ZIP export reused).
+
+================================================================================
+15. FOLDER STRUCTURE
+================================================================================
+
+  mathstudio/
+  |-- index.html, vite.config.ts, tsconfig.json, package.json
+  |-- public/ (fonts/, icons/, manifest.webmanifest)
+  |-- src/
+  |   |-- main.tsx, App.tsx (slimmed down)
+  |   |-- index.css                    (--ide-* tokens, RTL helpers)
+  |   |-- i18n/        en.ts, ar.ts, index.ts
+  |   |-- types/       ide.ts, math.ts
+  |   |-- state/       useWorkspace.ts, useLayout.ts, useSettings.ts,
+  |   |                useEngine.ts            (extracted from App.tsx)
+  |   |-- components/  (existing ones, adapted)
+  |   |   |-- SymbolsSidebar.tsx, VariablesSidebar.tsx,
+  |   |   |-- FormulaBuilder.tsx, FormatRibbon.tsx, GraphView.tsx,
+  |   |   |-- StepsView.tsx, ResultsView.tsx, LanguageMenu.tsx
+  |   |-- editor/      mathLanguage.ts, mathAutocomplete.ts, mathLint.ts,
+  |   |                inlineResults.ts, typesetWidgets.ts, styleLayer.ts,
+  |   |                mathKeymap.ts, symbolInsert.ts
+  |   |-- engine/      worker.ts, parser.ts, evaluate.ts, solve.ts, units.ts,
+  |   |                steps/ (rules per topic), format.ts, plot.ts
+  |   |-- data/        defaultWorkspace.ts (sample worksheets), symbols.ts,
+  |   |                formulas.ts, constants.ts, templates.ts
+  |   |-- utils/       fileSystem.ts, mathRunner.ts, codeMirrorTheme.ts,
+  |   |                export/ (pdf.ts, latex.ts), storage.ts (IndexedDB)
+  |-- tests/           unit/, e2e/
+  |-- capacitor.config.ts, android/, ios/   (after Phase 2)
+
+================================================================================
+16. PERSISTENCE, VERSIONS, IMPORT AND EXPORT
+================================================================================
+
+  - Autosave (settings.autoSave, existing) to IndexedDB; migrate from the
+    CodeStudio localStorage keys (rename keys to mathstudio.*.v1 and write a
+    one-time migration).
+  - Versions = CodeStudio's commit snapshots (GitCommit with snapshot of file
+    contents) + styles. DiffViewer shows text differences between versions.
+    Add optional automatic snapshots (for example every 10 minutes while
+    editing) so students can go back.
+  - Import: files from disk (existing upload), .tex/.md/.csv snippets.
+  - Export: PDF (typeset preview with Arabic fonts embedded), LaTeX,
+    Markdown with LaTeX math, PNG/SVG for graphs, ZIP of the workspace
+    (existing JSZip code), single file download (existing).
+  - Optional later: account sync (CRDT with Yjs).
+
+================================================================================
+17. THEMES AND DESIGN TOKENS
+================================================================================
+
+  - Keep the four CodeStudio themes (Dark+, Light+, GitHub Dark, Monokai)
+    and their --ide-* variables (--ide-bg-editor, --ide-bg-sidebar,
+    --ide-bg-activity, --ide-bg-title, --ide-bg-panel, --ide-accent,
+    --ide-text-primary, --ide-border, --ide-danger, --ide-warning,
+    --ide-success ...).
+  - Add math token colors to codeMirrorTheme.ts: number, variable, function,
+    unit, operator, keyword, comment, heading, error.
+  - Add two iOS-style themes ("iOS Light" and "iOS Dark") for the phone/tablet
+    experience: system font stack, frosted translucent bars (backdrop-blur),
+    larger corner radius (12-16 px), softer shadows, system blue accent.
+  - Desktop default = VS Code-like (what you asked to resemble). Phones
+    default = iOS-like layout and gestures (Section 18).
+
+================================================================================
+18. MOBILE AND RESPONSIVE BEHAVIOR
+================================================================================
+
+  Phone (< 640 px)
+    - Title bar compact: menu button (opens a full-screen menu list with the
+      same items), tab switcher, Run button.
+    - Activity bar becomes a bottom tab bar (Worksheets, Variables, Symbols,
+      Solve, More). Sidebar views open as bottom sheets with detents.
+    - Bottom panel is a draggable sheet (Results by default).
+    - Custom math keyboard above/instead of the system keyboard: numbers,
+      variables, functions, symbols, Greek, Arabic letters; long-press for
+      variants; Run key.
+    - Touch-friendly resize handles (the current handles are 3 px and
+      mouse-only; add pointer events and larger hit areas).
+    - 44 px minimum touch targets; safe-area insets.
+  Tablet (640-1024 px)
+    - Sidebar collapsible, editor + preview side by side, ribbon visible.
+  Desktop (> 1024 px)
+    - Full workbench as in Section 4.
+  Packaging
+    - PWA: manifest, service worker, offline engine and fonts.
+    - Capacitor for iOS/Android: haptics on run/error, share sheet for export,
+      file picker, status bar, keyboard plugin.
+    - CodeStudio uses mousedown for panel resizing and hover for menu
+      switching; both must gain pointer/touch equivalents.
+
+================================================================================
+19. PERFORMANCE, SECURITY, PRIVACY
+================================================================================
+
+  Performance: engine in a worker; debounced evaluation; results cached;
+  lazy-load heavy modules (Pyodide, 3D, graph libraries); virtualized long
+  results; bundle budgets in CI. Target: typing latency < 50 ms, typical
+  school problem result < 300 ms, first load < 2 s on mid-range phones.
+  Security: never use eval on user input (parser produces AST only); sandbox
+  the preview iframe (keep CodeStudio's sandboxed srcDoc approach and
+  postMessage bridge, validating message origin and shape); CSP; sanitize
+  imported content; dependency audit. If an AI tutor is added, call the model
+  only from a server so the API key never reaches the browser.
+  Privacy: local-first; no data leaves the device unless the user enables
+  sync; minimal opt-in analytics; school-friendly (no ads, data-protection
+  awareness for minors).
+
+================================================================================
+20. TESTING
+================================================================================
+
+  - Unit: parser, evaluator, units, step rules (table-driven with known
+    answers), i18n key parity (en vs ar), style-span position mapping.
+  - Property tests (fast-check): algebraic identities, round-trip
+    format/parse.
+  - Cross-check against a reference CAS offline.
+  - Component tests (Testing Library); visual regression for LTR and RTL.
+  - E2E (Playwright): write -> evaluate -> results/steps/graph; switch
+    language; mobile emulation; export PDF with Arabic.
+  - Accessibility (axe), keyboard-only navigation, screen reader pass.
+  - Beta testing with real students and teachers.
+
+================================================================================
+21. BUILD AND DEPLOYMENT
+================================================================================
+
+  - Commands (existing): npm run dev (port 3000), npm run build, npm run
+    preview, npm run lint (tsc --noEmit). Add: npm run test, npm run e2e,
+    npm run i18n:check.
+  - Remove template leftovers not needed by the editor (express, dotenv,
+    server.js clean script) unless a backend is added; keep @google/genai
+    only for an AI tutor.
+  - Hosting: static hosting (Vercel/Netlify/Cloudflare Pages), HTTPS, CDN.
+  - CI: type check, lint, tests, bundle size, accessibility, i18n parity.
+  - Mobile: Capacitor sync -> Xcode / Gradle builds; TestFlight and Google
+    Play internal testing.
+  - Monitoring: error reporting, anonymous performance metrics.
+
+================================================================================
+22. ROADMAP (with concrete tasks on the existing code)
+================================================================================
+
+PHASE 0 - Foundation refactor (1-2 weeks)
+  [ ] Fork CodeStudio into mathstudio; rename strings, storage keys, package.
+  [ ] Split App.tsx state into hooks (workspace, layout, settings).
+  [ ] Add i18n system; extract ALL strings; ship en.ts + ar.ts for the menus
+      in Section 9.3 first.
+  [ ] Add Language menu + status bar switch; set html lang/dir.
+  [ ] Convert physical CSS to logical CSS; fix RTL resize direction.
+  [ ] Menu model: array with ids and label keys (no English keys).
+  [ ] Move file storage to IndexedDB with migration.
+
+PHASE 1 - Math core MVP (6-8 weeks)
+  [ ] Engine worker + parser + arithmetic/algebra/equations/functions.
+  [ ] mathLanguage, autocomplete, lint, inline results in CodeMirror.
+  [ ] Bottom panel: Results, Problems, Console (math commands).
+  [ ] Variables and Symbols sidebars.
+  [ ] Typeset Preview (KaTeX), PDF export.
+  [ ] Format ribbon + style layer (font, size, color, highlight).
+  [ ] Sample worksheets; theme tokens for math.
+  Deliverable: usable web app for algebra, English + Arabic UI.
+
+PHASE 2 - Learning power (6-8 weeks)
+  [ ] Step rules (linear, quadratic, systems, factoring).
+  [ ] Graph tab with sliders; calculus; matrices/vectors; tables.
+  [ ] Templates/formulas library; command palette additions.
+  [ ] Formula builder (MathLive); math keyboard; Capacitor builds; iOS-style
+      themes, bottom sheets, touch resize, haptics.
+  Deliverable: public beta (web + TestFlight/Play).
+
+PHASE 3 - Physics and polish (4-6 weeks)
+  [ ] Units, constants, physics templates, dimension check, vectors.
+  [ ] Arabic math input aliases and Eastern digits; Arabic step texts.
+  [ ] LaTeX/DOCX export; accessibility pass; onboarding tour.
+  Deliverable: version 1.0.
+
+PHASE 4+ - Optional
+  [ ] Accounts and sync, collaboration, handwriting input, camera scan, 3D
+      plots, statistics/ODE, plugin packs, AI tutor (server side), exam mode.
+
+Team (minimum): 1-2 TypeScript front-end developers, 1 math-engine
+developer, 1 designer (part-time), 1 math educator for content and Arabic
+terminology review, QA (part-time). A solo developer can follow the same order.
+
+================================================================================
+23. RISKS AND MITIGATIONS
+================================================================================
+
+  - Wrong math answers hurt trust -> numeric verification by substitution,
+    reference-CAS test suites, honest "not supported" messages.
+  - App.tsx growth -> Phase 0 refactor before new features.
+  - RTL bugs in a codebase built with physical CSS -> convert early, add
+    visual tests in both directions.
+  - Arabic terminology inconsistencies -> educator review; glossary file.
+  - Word-like styling vs plain-text editor -> style spans mapped through
+    edits; keep text readable without the sidecar.
+  - Mobile editing of math is hard -> math keyboard, formula builder,
+    free-form natural input.
+  - Bundle size (CAS, fonts) -> lazy loading, subsetted fonts, budgets.
+  - localStorage limits -> IndexedDB.
+  - Scope creep -> strict MVP and phase gates.
+  - Licensing -> prefer MIT/Apache/OFL (KaTeX MIT, CodeMirror MIT, math.js
+    Apache-2.0, MathLive MIT, Noto/IBM Plex/Cairo fonts under OFL); keep a
+    license inventory.
+
+================================================================================
+24. FUTURE IDEAS
+================================================================================
+
+  - AI tutor with hints and mistake explanations in Arabic and English.
+  - Exam mode; classroom assignments and auto-checking.
+  - Handwritten equations and camera scan.
+  - Voice input ("integrate x squared from zero to three").
+  - Public gallery of worksheets and community packs.
+  - Desktop apps (Tauri/Electron).
+
+================================================================================
+25. GLOSSARY
+================================================================================
+
+  AST       Abstract Syntax Tree of an expression.
+  CAS       Computer Algebra System.
+  CodeMirror 6  The text-editor library already used by CodeStudio.
+  KaTeX     Fast library that typesets LaTeX math in the browser.
+  MathLive  Visual math-input component (math-field).
+  PWA       Installable, offline-capable web app.
+  Capacitor Wraps a web app as a native iOS/Android app.
+  RTL / LTR Right-to-left / left-to-right text direction.
+  Logical CSS  Direction-neutral properties (start/end instead of left/right).
+  Web Worker  Background thread for heavy computation.
+  Style span  Range-based formatting stored beside the plain text.
+  Reactive evaluation  Re-computing dependent lines when a value changes.
+
+================================================================================
+END OF DOCUMENT  (Version 2.0)
+================================================================================
