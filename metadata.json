@@ -1,0 +1,20 @@
+{
+  "name": "Math Studio",
+  "description": "Part of the Student Learning Platform. An interactive mathematics learning and problem-solving environment combining editable mathematical notation, step-by-step solutions, graphing, geometry, and a beginner-friendly programming language. Developed by Professor Mustafa Rahim Fandi.",
+  "developer": "Professor Mustafa Rahim Fandi",
+  "blog": "https://mustafa211r.github.io/",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "Interactive mathematics worksheets",
+    "Step-by-step mathematical reasoning",
+    "2D graphing and geometry",
+    "Educational Math programming language",
+    "Mobile-optimized learning workspace",
+    "Recursive tensor indexing and arbitrary-rank arrays",
+    "Textbook mathematical notation for supported functions in Math View",
+    "Source mode preserves literal JetBrains Mono syntax",
+    "Inline 2D plots, 3D surfaces, and coordinate geometry inside worksheets",
+    "Print preview with textbook mathematical notation and embedded graph/geometry artifacts",
+    "Responsive inline graph sizing for mobile screens"
+  ]
+}

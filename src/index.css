@@ -1,0 +1,1335 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@import "mathlive/static.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+[data-theme="dark-plus"] {
+  --ide-bg-editor: #1e1e1e;
+  --ide-bg-sidebar: #252526;
+  --ide-bg-activity: #333333;
+  --ide-bg-title: #3c3c3c;
+  --ide-bg-tab-bar: #252526;
+  --ide-bg-tab-inactive: #2d2d2d;
+  --ide-bg-tab-active: #1e1e1e;
+  --ide-bg-panel: #1e1e1e;
+  --ide-bg-input: #3c3c3c;
+  --ide-bg-hover: rgba(255, 255, 255, 0.08);
+  --ide-bg-active-row: #094771;
+  --ide-bg-selected-unfocused: #37373d;
+  --ide-bg-dropdown: #252526;
+  --ide-bg-status: #007acc;
+  --ide-bg-badge: #007acc;
+  --ide-border: #3c3c3c;
+  --ide-border-subtle: #2d2d2d;
+  --ide-border-focus: #007fd4;
+  --ide-text-primary: #cccccc;
+  --ide-text-bright: #ffffff;
+  --ide-text-muted: #939393;
+  --ide-text-status: #ffffff;
+  --ide-accent: #007acc;
+  --ide-accent-hover: #1b8cd8;
+  --ide-accent-soft: rgba(0, 122, 204, 0.18);
+  --ide-danger: #f14c4c;
+  --ide-warning: #cca700;
+  --ide-success: #73c991;
+  --ide-info: #3794ff;
+  --ide-diff-add-bg: rgba(115, 201, 145, 0.14);
+  --ide-diff-add-text: #89d185;
+  --ide-diff-del-bg: rgba(241, 76, 76, 0.16);
+  --ide-diff-del-text: #f48771;
+  --ide-scrollbar-thumb: rgba(121, 121, 121, 0.4);
+  --ide-scrollbar-thumb-hover: rgba(121, 121, 121, 0.7);
+  --ide-inline-result: #4ec9b0;
+  --ide-surface-elevated: #2a2a2d;
+}
+
+[data-theme="light-plus"] {
+  --ide-bg-editor: #ffffff;
+  --ide-bg-sidebar: #f3f3f3;
+  --ide-bg-activity: #2c2c2c;
+  --ide-bg-title: #dddddd;
+  --ide-bg-tab-bar: #f3f3f3;
+  --ide-bg-tab-inactive: #ececec;
+  --ide-bg-tab-active: #ffffff;
+  --ide-bg-panel: #ffffff;
+  --ide-bg-input: #ffffff;
+  --ide-bg-hover: rgba(0, 0, 0, 0.06);
+  --ide-bg-active-row: #0060c0;
+  --ide-bg-selected-unfocused: #e4e6f1;
+  --ide-bg-dropdown: #f8f8f8;
+  --ide-bg-status: #007acc;
+  --ide-bg-badge: #007acc;
+  --ide-border: #d4d4d4;
+  --ide-border-subtle: #e5e5e5;
+  --ide-border-focus: #0090f1;
+  --ide-text-primary: #333333;
+  --ide-text-bright: #111111;
+  --ide-text-muted: #666666;
+  --ide-text-status: #ffffff;
+  --ide-accent: #0066b8;
+  --ide-accent-hover: #00559c;
+  --ide-accent-soft: rgba(0, 102, 184, 0.12);
+  --ide-danger: #cd3131;
+  --ide-warning: #bf8803;
+  --ide-success: #008000;
+  --ide-info: #1a85ff;
+  --ide-diff-add-bg: rgba(0, 160, 60, 0.12);
+  --ide-diff-add-text: #146c2e;
+  --ide-diff-del-bg: rgba(205, 49, 49, 0.12);
+  --ide-diff-del-text: #a51d1d;
+  --ide-scrollbar-thumb: rgba(100, 100, 100, 0.3);
+  --ide-scrollbar-thumb-hover: rgba(100, 100, 100, 0.55);
+  --ide-inline-result: #007a5e;
+  --ide-surface-elevated: #eaeaea;
+}
+
+[data-theme="github-dark"] {
+  --ide-bg-editor: #0d1117;
+  --ide-bg-sidebar: #010409;
+  --ide-bg-activity: #0d1117;
+  --ide-bg-title: #161b22;
+  --ide-bg-tab-bar: #010409;
+  --ide-bg-tab-inactive: #010409;
+  --ide-bg-tab-active: #0d1117;
+  --ide-bg-panel: #0d1117;
+  --ide-bg-input: #161b22;
+  --ide-bg-hover: rgba(177, 186, 196, 0.1);
+  --ide-bg-active-row: #1f6feb;
+  --ide-bg-selected-unfocused: #21262d;
+  --ide-bg-dropdown: #161b22;
+  --ide-bg-status: #161b22;
+  --ide-bg-badge: #1f6feb;
+  --ide-border: #30363d;
+  --ide-border-subtle: #21262d;
+  --ide-border-focus: #58a6ff;
+  --ide-text-primary: #c9d1d9;
+  --ide-text-bright: #f0f6fc;
+  --ide-text-muted: #8b949e;
+  --ide-text-status: #c9d1d9;
+  --ide-accent: #58a6ff;
+  --ide-accent-hover: #79c0ff;
+  --ide-accent-soft: rgba(88, 166, 255, 0.16);
+  --ide-danger: #f85149;
+  --ide-warning: #d29922;
+  --ide-success: #3fb950;
+  --ide-info: #58a6ff;
+  --ide-diff-add-bg: rgba(46, 160, 67, 0.18);
+  --ide-diff-add-text: #7ee787;
+  --ide-diff-del-bg: rgba(248, 81, 73, 0.18);
+  --ide-diff-del-text: #ffa198;
+  --ide-scrollbar-thumb: rgba(139, 148, 158, 0.3);
+  --ide-scrollbar-thumb-hover: rgba(139, 148, 158, 0.55);
+  --ide-inline-result: #7ee787;
+  --ide-surface-elevated: #161b22;
+}
+
+[data-theme="monokai"] {
+  --ide-bg-editor: #272822;
+  --ide-bg-sidebar: #1e1f1c;
+  --ide-bg-activity: #1e1f1c;
+  --ide-bg-title: #2f3129;
+  --ide-bg-tab-bar: #1e1f1c;
+  --ide-bg-tab-inactive: #22231e;
+  --ide-bg-tab-active: #272822;
+  --ide-bg-panel: #272822;
+  --ide-bg-input: #3e3d32;
+  --ide-bg-hover: rgba(255, 255, 255, 0.07);
+  --ide-bg-active-row: #49483e;
+  --ide-bg-selected-unfocused: #3e3d32;
+  --ide-bg-dropdown: #1e1f1c;
+  --ide-bg-status: #414339;
+  --ide-bg-badge: #e6db74;
+  --ide-border: #3e3d32;
+  --ide-border-subtle: #2f3129;
+  --ide-border-focus: #a6e22e;
+  --ide-text-primary: #f8f8f2;
+  --ide-text-bright: #ffffff;
+  --ide-text-muted: #90908a;
+  --ide-text-status: #f8f8f2;
+  --ide-accent: #a6e22e;
+  --ide-accent-hover: #b8f042;
+  --ide-accent-soft: rgba(166, 226, 46, 0.16);
+  --ide-danger: #f92672;
+  --ide-warning: #e6db74;
+  --ide-success: #a6e22e;
+  --ide-info: #66d9ef;
+  --ide-diff-add-bg: rgba(166, 226, 46, 0.16);
+  --ide-diff-add-text: #a6e22e;
+  --ide-diff-del-bg: rgba(249, 38, 114, 0.18);
+  --ide-diff-del-text: #f92672;
+  --ide-scrollbar-thumb: rgba(144, 144, 138, 0.35);
+  --ide-scrollbar-thumb-hover: rgba(144, 144, 138, 0.65);
+  --ide-inline-result: #a6e22e;
+  --ide-surface-elevated: #31322a;
+}
+
+[data-theme="ios-light"] {
+  --ide-bg-editor: #ffffff;
+  --ide-bg-sidebar: #f2f2f7;
+  --ide-bg-activity: #f8f8fb;
+  --ide-bg-title: #f6f6f9;
+  --ide-bg-tab-bar: #f2f2f7;
+  --ide-bg-tab-inactive: #e9e9ef;
+  --ide-bg-tab-active: #ffffff;
+  --ide-bg-panel: #f9f9fc;
+  --ide-bg-input: #ffffff;
+  --ide-bg-hover: rgba(0, 0, 0, 0.05);
+  --ide-bg-active-row: #007aff;
+  --ide-bg-selected-unfocused: #e5e5ea;
+  --ide-bg-dropdown: rgba(255, 255, 255, 0.96);
+  --ide-bg-status: #f2f2f7;
+  --ide-bg-badge: #007aff;
+  --ide-border: #d1d1d6;
+  --ide-border-subtle: #e5e5ea;
+  --ide-border-focus: #007aff;
+  --ide-text-primary: #1c1c1e;
+  --ide-text-bright: #000000;
+  --ide-text-muted: #6c6c70;
+  --ide-text-status: #3a3a3c;
+  --ide-accent: #007aff;
+  --ide-accent-hover: #0062cc;
+  --ide-accent-soft: rgba(0, 122, 255, 0.12);
+  --ide-danger: #ff3b30;
+  --ide-warning: #ff9500;
+  --ide-success: #34c759;
+  --ide-info: #007aff;
+  --ide-diff-add-bg: rgba(52, 199, 89, 0.12);
+  --ide-diff-add-text: #1c7c35;
+  --ide-diff-del-bg: rgba(255, 59, 48, 0.12);
+  --ide-diff-del-text: #b71c1c;
+  --ide-scrollbar-thumb: rgba(60, 60, 67, 0.25);
+  --ide-scrollbar-thumb-hover: rgba(60, 60, 67, 0.45);
+  --ide-inline-result: #007aff;
+  --ide-surface-elevated: #ffffff;
+}
+
+[data-theme="ios-dark"] {
+  --ide-bg-editor: #1c1c1e;
+  --ide-bg-sidebar: #141416;
+  --ide-bg-activity: #0e0e10;
+  --ide-bg-title: #1c1c1e;
+  --ide-bg-tab-bar: #141416;
+  --ide-bg-tab-inactive: #1c1c1e;
+  --ide-bg-tab-active: #2c2c2e;
+  --ide-bg-panel: #161618;
+  --ide-bg-input: #2c2c2e;
+  --ide-bg-hover: rgba(255, 255, 255, 0.08);
+  --ide-bg-active-row: #0a84ff;
+  --ide-bg-selected-unfocused: #2c2c2e;
+  --ide-bg-dropdown: rgba(28, 28, 30, 0.96);
+  --ide-bg-status: #141416;
+  --ide-bg-badge: #0a84ff;
+  --ide-border: #38383a;
+  --ide-border-subtle: #2c2c2e;
+  --ide-border-focus: #0a84ff;
+  --ide-text-primary: #e5e5ea;
+  --ide-text-bright: #ffffff;
+  --ide-text-muted: #98989d;
+  --ide-text-status: #aeaeb2;
+  --ide-accent: #0a84ff;
+  --ide-accent-hover: #409cff;
+  --ide-accent-soft: rgba(10, 132, 255, 0.18);
+  --ide-danger: #ff453a;
+  --ide-warning: #ffd60a;
+  --ide-success: #30d158;
+  --ide-info: #64d2ff;
+  --ide-diff-add-bg: rgba(48, 209, 88, 0.16);
+  --ide-diff-add-text: #30d158;
+  --ide-diff-del-bg: rgba(255, 69, 58, 0.16);
+  --ide-diff-del-text: #ff6961;
+  --ide-scrollbar-thumb: rgba(235, 235, 245, 0.25);
+  --ide-scrollbar-thumb-hover: rgba(235, 235, 245, 0.45);
+  --ide-inline-result: #64d2ff;
+  --ide-surface-elevated: #2c2c2e;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: "DM Sans", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--ide-bg-editor);
+  color: var(--ide-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang="ar"] body {
+  font-family: "IBM Plex Sans Arabic", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-mono-code {
+  font-family: "JetBrains Mono", "IBM Plex Sans Arabic", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.math-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Crisp scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ide-scrollbar-thumb);
+  border-radius: 0px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ide-scrollbar-thumb-hover);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  height: 3px;
+  width: 6px;
+}
+
+/* CodeMirror overrides */
+.cm-editor {
+  height: 100%;
+  outline: none !important;
+  background-color: var(--ide-bg-editor) !important;
+}
+.cm-editor .cm-scroller {
+  font-family: "JetBrains Mono", "IBM Plex Sans Arabic", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  line-height: 1.7;
+  overflow: auto;
+}
+.cm-editor .cm-gutters {
+  background-color: var(--ide-bg-editor) !important;
+  border-inline-end: none !important;
+  border-right: none !important;
+  color: var(--ide-text-muted);
+  user-select: none;
+}
+.cm-editor .cm-activeLineGutter {
+  background-color: transparent !important;
+  color: var(--ide-text-bright) !important;
+}
+.cm-editor .cm-lineNumbers .cm-gutterElement {
+  padding: 0 12px 0 14px;
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.cm-editor .cm-foldGutter .cm-gutterElement {
+  padding: 0 4px 0 2px;
+  cursor: pointer;
+}
+.cm-editor .cm-content {
+  padding: 10px 0 140px 0;
+}
+.cm-editor .cm-inline-result {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 16px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 0.88em;
+  color: var(--ide-inline-result);
+  background-color: var(--ide-accent-soft);
+  cursor: pointer;
+  user-select: none;
+  direction: ltr;
+  unicode-bidi: isolate;
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+.cm-editor .cm-inline-result:hover {
+  opacity: 0.9;
+  text-decoration: underline;
+}
+.cm-editor .cm-inline-result-error {
+  color: var(--ide-danger);
+  background-color: var(--ide-diff-del-bg);
+}
+.cm-editor .cm-panel.cm-search {
+  background-color: var(--ide-bg-sidebar) !important;
+  border-bottom: 1px solid var(--ide-border);
+  color: var(--ide-text-primary);
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.cm-editor .cm-panel.cm-search input,
+.cm-editor .cm-panel.cm-search button {
+  background-color: var(--ide-bg-input);
+  color: var(--ide-text-primary);
+  border: 1px solid var(--ide-border);
+  border-radius: 2px;
+  padding: 2px 6px;
+  font-size: 12px;
+  margin: 2px 4px 2px 0;
+}
+.cm-editor .cm-tooltip {
+  background-color: var(--ide-bg-dropdown) !important;
+  border: 1px solid var(--ide-border) !important;
+  color: var(--ide-text-primary) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+.cm-editor .cm-tooltip-autocomplete ul li[aria-selected] {
+  background-color: var(--ide-bg-active-row) !important;
+  color: #ffffff !important;
+}
+.cm-editor.cm-ligatures .cm-content {
+  font-variant-ligatures: normal;
+}
+.cm-editor:not(.cm-ligatures) .cm-content {
+  font-variant-ligatures: none;
+}
+
+/* Resize handles (touch + mouse friendly hit area) */
+.resize-handle-x {
+  cursor: col-resize;
+  position: relative;
+  z-index: 20;
+  touch-action: none;
+  transition: background-color 120ms ease;
+}
+.resize-handle-x:hover,
+.resize-handle-x.dragging {
+  background-color: var(--ide-accent) !important;
+}
+.resize-handle-y {
+  cursor: row-resize;
+  position: relative;
+  z-index: 20;
+  touch-action: none;
+  transition: background-color 120ms ease;
+}
+.resize-handle-y:hover,
+.resize-handle-y.dragging {
+  background-color: var(--ide-accent) !important;
+}
+
+/* Activity bar light theme icon contrast */
+[data-theme="light-plus"] .activity-bar-surface {
+  color: rgba(255, 255, 255, 0.65);
+}
+[data-theme="light-plus"] .activity-bar-surface .activity-btn-active {
+  color: #ffffff;
+}
+[data-theme="light-plus"] .activity-bar-surface .activity-btn:hover {
+  color: #ffffff;
+}
+
+/* KaTeX theme integration */
+.katex {
+  font-size: 1.08em;
+}
+.katex-display {
+  margin: 0.45em 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+/* Microsoft Word-style inline equation rendering inside CodeMirror */
+.cm-word-eq-line {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 10px;
+  margin: 2px 0;
+  border-radius: 5px;
+  background-color: var(--ide-surface-elevated);
+  border: 1px solid var(--ide-border-subtle);
+  vertical-align: middle;
+  line-height: 1.55;
+  cursor: text;
+}
+.cm-word-eq-line:hover {
+  border-color: var(--ide-border-focus);
+}
+.cm-word-eq-expr {
+  color: var(--ide-text-bright);
+  font-size: 1.06em;
+}
+.cm-word-eq-res {
+  color: var(--ide-inline-result);
+  font-size: 1.06em;
+  cursor: pointer;
+  padding-inline: 2px;
+  border-radius: 3px;
+}
+.cm-word-eq-res:hover {
+  background-color: var(--ide-accent-soft);
+}
+.cm-word-eq-arrow {
+  color: var(--ide-text-muted);
+  font-family: "KaTeX_Main", serif;
+}
+.cm-word-eq-err {
+  color: var(--ide-danger);
+  font-size: 0.88em;
+  cursor: pointer;
+}
+.cm-eq-bulb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background-color: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+.cm-eq-bulb:hover {
+  background-color: rgba(251, 191, 36, 0.25);
+  transform: scale(1.08);
+}
+.cm-eq-debug {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(241, 76, 76, 0.45);
+  background-color: rgba(241, 76, 76, 0.12);
+  color: var(--ide-danger);
+  font-size: 0.82em;
+  font-family: "DM Sans", "IBM Plex Sans Arabic", sans-serif;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.cm-eq-debug:hover {
+  background-color: rgba(241, 76, 76, 0.22);
+}
+.cm-eq-default-warn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background-color: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: help;
+  font-family: "DM Sans", sans-serif;
+}
+
+/* MathLive <math-field> styling matching IDE themes (Microsoft Word-style fillable boxes) */
+.word-mathfield {
+  font-size: 18px;
+  background: transparent;
+  color: var(--ide-text-bright);
+  border: none;
+  outline: none;
+  padding: 2px 4px;
+  --caret-color: var(--ide-accent);
+  --selection-background-color: var(--ide-accent-soft);
+  --selection-color: var(--ide-text-bright);
+  --contains-highlight-background-color: var(--ide-accent-soft);
+  --placeholder-color: var(--ide-accent);
+  --placeholder-background-color: rgba(56, 189, 248, 0.08);
+  --placeholder-border-color: var(--ide-accent);
+  --text-font-family: "KaTeX_Main", "IBM Plex Sans Arabic", serif;
+}
+.word-mathfield::part(placeholder) {
+  border: 1px dashed rgba(56, 189, 248, 0.65);
+  border-radius: 3px;
+  padding: 0 3px;
+  min-width: 14px;
+  background-color: rgba(56, 189, 248, 0.08);
+}
+.word-mathfield::part(virtual-keyboard-toggle) {
+  display: none;
+}
+.word-mathfield::part(menu-toggle) {
+  display: none;
+}
+.word-mathfield::part(container) {
+  padding: 2px 2px;
+}
+
+/* Pure Word-style fillable math boxes */
+.eq-box-input {
+  background-color: rgba(56, 189, 248, 0.08);
+  border: 1.5px dashed rgba(56, 189, 248, 0.72);
+  border-radius: 4px;
+  color: var(--ide-text-bright);
+  font-family: "KaTeX_Main", "JetBrains Mono", "IBM Plex Sans Arabic", serif;
+  font-size: 16px;
+  line-height: 1.2;
+  text-align: center;
+  padding: 2px 5px;
+  height: 28px;
+  outline: none;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+.eq-box-input-sm {
+  font-size: 12.5px;
+  height: 22px;
+  padding: 1px 4px;
+}
+.eq-box-input.is-filled {
+  border-style: solid;
+  border-color: var(--ide-border);
+  background-color: var(--ide-bg-editor);
+}
+.eq-box-input:focus {
+  border-style: solid;
+  border-color: var(--ide-border-focus);
+  background-color: var(--ide-bg-editor);
+  box-shadow: 0 0 0 2px var(--ide-accent-soft);
+}
+
+/* Recursive Word-style MathTreeEditor styling */
+@keyframes math-tree-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.math-tree-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.15em;
+  background-color: var(--ide-accent);
+  margin-inline: 1px;
+  vertical-align: middle;
+  border-radius: 1px;
+  animation: math-tree-blink 1s steps(1) infinite;
+}
+.math-tree-slot {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  min-width: 10px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  font-family: "KaTeX_Main", "IBM Plex Sans Arabic", serif;
+  font-size: 18px;
+  line-height: 1.25;
+  color: var(--ide-text-bright);
+  vertical-align: middle;
+  cursor: text;
+  transition: border-color 100ms ease, background-color 100ms ease;
+}
+.math-tree-slot.is-small {
+  font-size: 12.5px;
+  min-height: 17px;
+  min-width: 12px;
+  padding: 0 2px;
+}
+.math-tree-slot.is-empty {
+  min-width: 22px;
+  min-height: 24px;
+  justify-content: center;
+  border: 1.5px dashed rgba(56, 189, 248, 0.72);
+  background-color: rgba(56, 189, 248, 0.08);
+}
+.math-tree-slot.is-empty.is-small {
+  min-width: 16px;
+  min-height: 18px;
+}
+.math-tree-slot.is-active {
+  border-color: var(--ide-border-focus);
+  background-color: rgba(56, 189, 248, 0.09);
+}
+.math-tree-slot.is-root {
+  min-width: 36px;
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+}
+.math-tree-slot.is-root.is-empty {
+  border: 1.5px dashed rgba(56, 189, 248, 0.65);
+  background-color: rgba(56, 189, 248, 0.06);
+}
+.math-tree-placeholder {
+  display: inline-block;
+  width: 6px;
+  height: 10px;
+}
+.math-tree-node-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+.math-tree-var {
+  font-family: "KaTeX_Math", "KaTeX_Main", "IBM Plex Sans Arabic", serif;
+  font-style: italic;
+  padding-inline: 0.5px;
+}
+.math-tree-num {
+  font-family: "KaTeX_Main", "IBM Plex Sans Arabic", serif;
+}
+.math-tree-op {
+  font-family: "KaTeX_Main", serif;
+  padding-inline: 2px;
+  color: var(--ide-text-primary);
+}
+.math-tree-fn-name {
+  font-family: "KaTeX_Main", serif;
+  font-size: 16px;
+  color: var(--ide-text-bright);
+  padding-right: 1px;
+}
+.math-tree-pow {
+  display: inline-flex;
+  align-items: flex-start;
+  vertical-align: middle;
+}
+.math-tree-pow-base {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+}
+.math-tree-pow-exp {
+  display: inline-flex;
+  align-items: center;
+  margin-top: -5px;
+  margin-left: 1px;
+}
+.math-tree-sub {
+  display: inline-flex;
+  align-items: flex-end;
+  vertical-align: middle;
+}
+.math-tree-sub-idx {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: -4px;
+  margin-left: 1px;
+}
+.math-tree-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin-inline: 3px;
+}
+.math-tree-frac-num,
+.math-tree-frac-den {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1px 4px;
+}
+.math-tree-frac-bar {
+  width: 100%;
+  min-width: 24px;
+  height: 1.5px;
+  background-color: var(--ide-text-bright);
+  margin: 1px 0;
+}
+.math-tree-sqrt {
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+  margin-inline: 2px;
+}
+.math-tree-nroot-idx {
+  display: inline-flex;
+  align-items: flex-start;
+  margin-top: -4px;
+  margin-right: -3px;
+}
+.math-tree-sqrt-sign {
+  font-family: "KaTeX_Main", "Cambria Math", serif;
+  font-size: 24px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  margin-right: -1px;
+  color: var(--ide-text-bright);
+}
+.math-tree-sqrt-body {
+  display: inline-flex;
+  align-items: center;
+  border-top: 1.5px solid var(--ide-text-bright);
+  padding: 2px 5px 1px 3px;
+  margin-top: 2px;
+}
+.math-tree-delim {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+.math-tree-paren {
+  font-family: "KaTeX_Main", serif;
+  font-size: 20px;
+  line-height: 1;
+  padding-inline: 1px;
+  color: var(--ide-text-bright);
+}
+.math-tree-paren.is-tall {
+  font-size: 36px;
+  font-weight: 300;
+}
+.math-tree-bar {
+  font-family: "KaTeX_Main", serif;
+  font-size: 20px;
+  line-height: 1;
+  padding-inline: 2px;
+  color: var(--ide-text-bright);
+}
+.math-tree-matrix {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+.math-tree-bracket {
+  font-family: "KaTeX_Main", serif;
+  font-size: 42px;
+  font-weight: 200;
+  line-height: 0.9;
+  color: var(--ide-text-bright);
+}
+
+
+
+/* Recursive vector, matrix and tensor rendering. Each array level retains its
+   own bracket pair, so 3D/4D tensors render as visible slices rather than being
+   flattened into a misleading grid. */
+.math-tree-array {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-width: 0;
+}
+.math-tree-array-rows {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding-inline: 5px;
+}
+.math-tree-array-row {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  column-gap: 6px;
+  min-height: 24px;
+}
+.math-tree-array-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.math-tree-array-items {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline: 4px;
+}
+.math-tree-array-slices {
+  display: inline-flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  max-width: min(72vw, 780px);
+  padding: 4px 6px;
+}
+.math-tree-array-item {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.math-tree-array-separator {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 1px;
+  color: var(--ide-text-muted);
+}
+.math-tree-array-nested > .math-tree-bracket {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 720px) {
+  .math-tree-array-slices {
+    max-width: 68vw;
+    gap: 6px;
+  }
+  .math-tree-array-row {
+    column-gap: 4px;
+  }
+}
+
+/* Print / PDF export styling. The worksheet remains in normal document flow so
+   content and the optional results list can paginate over multiple sheets. */
+@media print {
+  html, body, #root {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  body *:has(.print-worksheet) {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  body *:has(.print-worksheet) > *:not(:has(.print-worksheet)):not(.print-worksheet) {
+    display: none !important;
+  }
+  .app-shell {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .print-preview-host {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .print-preview-host > * {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .print-preview-shell {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+  }
+  body * { visibility: hidden; }
+  .print-worksheet, .print-worksheet * { visibility: visible; }
+  .print-worksheet {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+  .print-article {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    overflow: visible !important;
+  }
+  .print-preview-controls, .print-preview-toolbar { display: none !important; }
+  .print-source-row { border: 0 !important; border-radius: 0 !important; background: transparent !important; padding: 0 0 3pt 0 !important; cursor: default !important; }
+  .print-results-list { display: block !important; }
+  .print-result-entry { display: flex !important; break-inside: avoid; page-break-inside: avoid; margin-bottom: 7pt !important; }
+  .print-diagnostic, .print-derivation-mark {
+    display: inline-flex !important;
+    visibility: visible !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  .print-source-row, .print-source-line, .print-comment-text {
+    direction: ltr !important;
+    unicode-bidi: isolate !important;
+    text-align: left !important;
+    font-family: "JetBrains Mono", "IBM Plex Sans Arabic", ui-monospace, monospace !important;
+    font-variant-ligatures: none !important;
+    font-feature-settings: normal !important;
+    font-kerning: none !important;
+  }
+  .print-code-block {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    overflow: visible !important;
+    unicode-bidi: isolate !important;
+    text-align: left !important;
+  }
+}
+
+
+/* Mobile/tablet viewport handling and drawing workspace layout. */
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.app-shell {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.drawing-studio-workspace {
+  min-width: 0;
+}
+
+.drawing-studio-canvas-wrap {
+  min-width: 0;
+  min-height: 0;
+}
+
+.drawing-studio-inspector {
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 767px) {
+  .drawing-studio-toolbar {
+    align-items: flex-start;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .drawing-studio-workspace {
+    flex-direction: column;
+  }
+
+  .drawing-studio-canvas-wrap {
+    flex: 1 1 58%;
+    min-height: 105px;
+    width: 100%;
+  }
+
+  .drawing-studio-inspector {
+    width: 100%;
+    max-height: 45%;
+    flex: 0 1 45%;
+    border-left: 0;
+    border-top: 1px solid var(--ide-border-subtle);
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell header {
+    max-width: 100vw;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1024px) {
+  .drawing-studio-inspector {
+    width: 245px;
+  }
+}
+
+/* Source editor typography and VS Code-like inline code actions */
+.cm-editor .cm-content, .cm-editor .cm-line {
+  font-family: "JetBrains Mono", monospace !important;
+  font-variant-ligatures: none !important;
+  letter-spacing: normal !important;
+}
+.cm-inline-action-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; margin-left: 8px; border-radius: 4px;
+  color: #dcdcaa; cursor: pointer; font-size: 14px; vertical-align: middle;
+}
+.cm-inline-action-icon:hover { background: rgba(220, 220, 170, .14); }
+.cm-inline-result:not(.cm-inline-result-error) {
+  color: #dcdcaa; cursor: pointer; background: transparent; border: 0;
+  padding: 0; margin-left: 6px; font-family: inherit;
+}
+
+
+/* Math Studio graph workspace: compact on desktop, touch-first on phones. */
+.graph-view-root { min-width: 0; min-height: 0; }
+.graph-toolbar { flex-wrap: nowrap; }
+.graph-canvas-area { min-height: 120px; touch-action: none; }
+@media (max-width: 767px) {
+  .graph-toolbar {
+    height: auto !important;
+    min-height: 42px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: 6px 8px;
+    row-gap: 6px;
+  }
+  .graph-toolbar > div:first-child {
+    width: 100%;
+    max-width: 100%;
+    min-height: 22px;
+  }
+  .graph-toolbar > div:last-child {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .graph-toolbar button {
+    min-width: 34px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .graph-canvas-area { min-height: 170px; }
+}
+
+/* Refined CodeMirror inline actions: crisp editor-grade SVG indicators, not emoji glyphs. */
+.cm-editor .cm-inline-action-icon,
+.cm-editor .cm-inline-default-warn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  margin-inline-start: 7px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  vertical-align: -5px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+.cm-editor .cm-inline-action-icon {
+  color: #e6c477;
+  border-color: rgba(230, 196, 119, .18);
+  background: rgba(230, 196, 119, .06);
+}
+.cm-editor .cm-inline-action-icon:hover {
+  color: #f4d58c;
+  border-color: rgba(230, 196, 119, .28);
+  background: rgba(230, 196, 119, .10);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+.cm-editor .cm-inline-default-warn {
+  color: #e6a23c;
+  border-color: rgba(230, 162, 60, .32);
+  background: rgba(230, 162, 60, .09);
+}
+.cm-editor .cm-inline-default-warn:hover {
+  color: #ffc36b;
+  border-color: rgba(255, 184, 77, .58);
+  background: rgba(230, 162, 60, .16);
+  transform: translateY(-1px);
+}
+.cm-inline-indicator-svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  overflow: visible;
+  pointer-events: none;
+}
+.cm-inline-bulb-svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Phone layout: editing actions live at the bottom and supporting panels slide in from the right. */
+.code-editor-mobile-toolbar { display: none; }
+
+@media (max-width: 767px) {
+  .app-shell {
+    padding-top: max(env(safe-area-inset-top, 0px), 24px);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 4px);
+  }
+
+  .app-shell > header {
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .app-workbench { position: relative; min-width: 0; }
+  .app-activity-rail { display: flex !important; flex: 0 0 40px; width: 40px; }
+  .app-activity-rail .activity-bar-surface { width: 40px !important; }
+  .app-workspace-sidebar {
+    position: absolute !important;
+    z-index: 90;
+    left: 40px;
+    top: 0;
+    bottom: 0;
+    width: min(80vw, 300px) !important;
+    max-width: 80vw;
+    box-shadow: 10px 0 28px rgba(0, 0, 0, .35);
+    background: var(--ide-bg-sidebar);
+  }
+  .app-sidebar-resize-handle { display: none !important; }
+  .workspace-center-column { position: relative !important; min-width: 0; }
+  .mobile-results-resize-handle { display: none !important; }
+  .mobile-right-results-panel {
+    position: absolute !important;
+    z-index: 80;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(88vw, 410px) !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    box-shadow: -12px 0 30px rgba(0, 0, 0, .38);
+    border-left: 1px solid var(--ide-border);
+  }
+
+  .code-editor-top-actions { display: none !important; }
+  .code-editor-mobile-toolbar {
+    display: flex;
+    align-items: center;
+    flex: 0 0 50px;
+    min-height: 50px;
+    height: 50px;
+    gap: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 8px;
+    border-top: 1px solid var(--ide-border-subtle);
+    background: var(--ide-bg-title);
+    color: var(--ide-text-primary);
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .code-editor-mobile-toolbar::-webkit-scrollbar { display: none; }
+  .code-editor-mobile-toolbar button {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0 9px;
+    border: 1px solid var(--ide-border-subtle);
+    border-radius: 8px;
+    color: var(--ide-text-primary);
+    background: var(--ide-bg-hover);
+    touch-action: manipulation;
+  }
+  .code-editor-mobile-toolbar button:active {
+    background: var(--ide-accent-soft);
+    border-color: var(--ide-border-focus);
+  }
+  .code-editor-mobile-toolbar .mobile-operator {
+    min-width: 42px;
+    font: 600 19px/1 "JetBrains Mono", monospace;
+    color: var(--ide-accent);
+  }
+  .code-editor-mobile-toolbar .mobile-toolbar-divider {
+    flex: 0 0 1px;
+    height: 25px;
+    margin: 0 2px;
+    background: var(--ide-border);
+  }
+}
+
+@media (max-width: 767px) {
+  .symbols-window-modal {
+    width: 100% !important;
+    height: min(90dvh, 900px);
+    max-height: 90dvh !important;
+    border-radius: 12px;
+  }
+}
+
+
+/* Inline worksheet graph cards: responsive sizing inside the editor and print preview. */
+.inline-editor-graph-frame { min-width: 0; }
+.inline-editor-graph-frame .inline-editor-graph-card {
+  top: 6px !important;
+  left: 8px !important;
+  right: 8px !important;
+  width: auto !important;
+  max-width: none !important;
+  height: calc(100% - 12px) !important;
+}
+@media (max-width: 640px) {
+  .inline-editor-visual-results { max-height: 46%; }
+  .inline-editor-graph-frame { height: 205px !important; }
+  .inline-editor-graph-frame .inline-editor-graph-card { left: 5px !important; right: 5px !important; }
+  .inline-editor-graph-frame .inline-editor-graph-card > div:first-child { min-height: 28px; }
+}
+@media print {
+  .print-graph-frame { min-height: 220px !important; }
+  .print-graph-frame .inline-editor-graph-card {
+    top: 0 !important; left: 0 !important; right: 0 !important;
+    width: 100% !important; max-width: none !important; height: 220px !important;
+    position: relative !important; box-shadow: none !important;
+  }
+}
+
+/* ───────── Phone / touch refinements (v18) ───────── */
+html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+button, [role="button"], select, label, summary { touch-action: manipulation; }
+
+/* Touch devices: 16px form controls stop iOS Safari from zooming the page on focus. */
+@media (pointer: coarse), (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+  .cm-editor .cm-content { -webkit-touch-callout: none; }
+}
+
+@media (max-width: 767px) {
+  /* Respect rounded corners / landscape notches. */
+  .app-shell { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+
+  /* Data Lab: scrollable tabs, comfortable targets, wrapping toolbars. */
+  .datalab-root .datalab-tabs { overflow-x: auto; scrollbar-width: none; white-space: nowrap; gap: 4px; }
+  .datalab-root .datalab-tabs::-webkit-scrollbar { display: none; }
+  .datalab-root .datalab-tabs button { min-height: 36px; padding-inline: 12px; font-size: 13px; flex: 0 0 auto; }
+  .datalab-root button, .datalab-root select { min-height: 36px; }
+  .datalab-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 36px; }
+  .datalab-root select { max-width: 100%; }
+  .datalab-root canvas { max-width: 100%; }
+  .datalab-root table input { min-height: 30px; }
+  .datalab-root [role="group"] { row-gap: 6px; }
+
+  /* Panels that slide over the editor take the whole width on very small phones. */
+  .mobile-right-results-panel { width: min(100%, 460px) !important; }
+  .app-workspace-sidebar { width: min(86vw, 320px) !important; }
+
+  /* Completion list and its detail panel must never overflow the screen. */
+  .cm-tooltip { max-width: 94vw; }
+  .cm-tooltip.cm-tooltip-autocomplete > ul { max-width: 94vw; max-height: 42vh; }
+  .cm-tooltip.cm-completionInfo, .cm-completionInfo { display: none !important; }
+  .cm-ms-sig { max-width: 90vw !important; }
+
+  /* Preview results and inline graphs take less of the small screen. */
+  .inline-editor-visual-results { max-height: 36%; }
+
+  /* Dialogs become near-full-screen sheets. */
+  [role="dialog"] > div { max-width: 100vw; max-height: 92dvh; }
+  [role="dialog"] { padding: 8px !important; align-items: flex-end !important; }
+
+  /* Status bar scrolls instead of clipping. */
+  .app-shell > footer { overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .app-shell > footer::-webkit-scrollbar { display: none; }
+}
+
+/* Landscape phones: reclaim vertical space. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .app-shell { padding-top: max(env(safe-area-inset-top, 0px), 0px) !important; }
+  .app-shell > header { height: 36px !important; min-height: 36px !important; max-height: 36px !important; }
+  .code-editor-mobile-toolbar { flex-basis: 42px; min-height: 42px; height: 42px; }
+}

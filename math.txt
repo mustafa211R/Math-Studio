@@ -1,0 +1,766 @@
+MATH STUDIO — LEARNING WORKSHEETS, RESULT-BASED TESTING, AND JAVASCRIPT IDE
+Implementation brief for the next AI coding session
+
+PURPOSE
+=======
+Use this document together with the supplied Math Studio project archive. Inspect the current source before changing anything. Implement the requested features in the existing application; do not create a separate demo app, do not replace the Math Studio engine, and do not merely add screenshots or static documentation.
+
+This specification is intentionally split into ordered batches for staged submission. Submit Batch 00 first, then Batches 01, 02, 03, and 04 in order. Keep the same project workspace/repository between batches; do not run independent coding agents against the same files concurrently. At the start of each batch, inspect the current working tree and the source version, summarize what has already been completed, and implement only that batch's scope plus necessary integration. Do not regenerate or overwrite completed work from earlier batches. The complete corrected specification is preserved as `math.txt`; the batch files are delivery slices of that same specification.
+
+The work has three connected outcomes:
+1. A structured, browsable library of executable Math Studio (.ms) lesson/example files. It must cover the functions, operators, constants, symbols, formula groups, and programming facilities already present in this project.
+2. An in-app exercise/test system that asks the learner to create a required result and checks the result itself. The learner may use any valid implementation method unless a task explicitly defines a required public function/variable name. Do not grade source-code style or insist on a particular algorithm when the requested outcome is the same.
+3. A real JavaScript coding environment, including JavaScript source files, language-aware editing, execution, diagnostics, debugging support, and a one-way bridge that allows Math Studio worksheets to call JavaScript exports. JavaScript must not call back into or evaluate Math Studio code.
+
+IMPORTANT: The current project is a browser application. Provide full support for browser JavaScript/ECMAScript within the application’s security and runtime limits. Do not claim that Node.js APIs, arbitrary operating-system access, or unrestricted VS Code parity are available in a browser-only app. Explain any supported-runtime boundary in the UI/documentation.
+
+-----------------------------------------------------------------------
+1. CURRENT PROJECT BASELINE — READ BEFORE IMPLEMENTING
+-----------------------------------------------------------------------
+
+Project identity and stack
+--------------------------
+- Product: Math Studio, part of a Student Learning Platform.
+- Current source folder in the supplied archive: mathStoudi/.
+- Stack: React 19, TypeScript, Vite 8, Tailwind CSS 4, CodeMirror 6, Math.js 15, KaTeX, MathLive, Three.js, Dexie/IndexedDB, JSZip, and Lucide icons.
+- Package scripts currently include dev, build, preview, clean, and lint. There is no existing test script or in-app programming challenge runner.
+- The project uses a custom virtual workspace/file tree. FileNode supports file/folder nodes, parent IDs, content, language, timestamps, and editor formatting metadata.
+- The workspace is persisted with Dexie/IndexedDB (with a localStorage fallback). Preserve existing user files and settings during any first-run library seeding or migration.
+- The current starter workspace is created by createDefaultFiles() in src/data/defaultWorkspace.ts. It currently creates only project.ms.
+- The existing ExplorerSidebar already supports folders and files, creation, rename, deletion, drag/move, duplicate, upload/download, and ZIP export. Extend this rather than building a second unrelated file browser.
+
+Important source files
+----------------------
+- src/App.tsx: application shell, state, workspace lifecycle, evaluation calls, commands, editor integration, and dialogs.
+- src/types/ide.ts: FileNode, LanguageId, editor settings, evaluation, diagnostics, geometry, and worksheet types.
+- src/data/defaultWorkspace.ts: first-run starter worksheet and initial file creation.
+- src/data/symbols.ts: SYMBOL_CATEGORIES, FUNCTION_REFERENCE, and FORMULA_TEMPLATES. This is the canonical existing symbol/formula palette source.
+- src/engine/evaluate.ts: evaluateWorksheet(), math.js setup, built-in worksheet scope, worksheet result generation, symbolic/numeric evaluation, arrays, geometry dispatch, units, and diagnostics.
+- src/engine/mathScript.ts: block-oriented MS parser. Existing statements include line, return, break, continue, if, while, do/while, for, func, and import.
+- src/engine/mathExtensions.ts: geometry commands, inequality/set handling, and related math-language extensions.
+- src/engine/dataFunctions.ts: DATA_FUNCTIONS, the extended ML/statistics/economics/text/crypto/CSV/image/matrix helpers. The supplied v16 source currently registers 98 entries in this export object, including the loss_curve alias.
+- src/engine/poly.ts and src/engine/symbolic.ts: polynomial and symbolic routines.
+- src/editor/mathLanguage.ts and src/editor/mathAutocomplete.ts: Math Studio syntax highlighting and completions.
+- src/components/CodeEditorPane.tsx: CodeMirror editor setup and editor UI.
+- src/components/ExplorerSidebar.tsx: virtual file explorer.
+- src/components/BottomPanel.tsx: current Results, Draw, Data Lab, Steps, Graph, 3D, Problems, Console, and Output tabs.
+- src/components/RunSidebar.tsx: run/evaluate controls and mathematical settings.
+- src/components/DebugModal.tsx and src/engine/debugHelper.ts: current Math Studio error explanation/quick-fix feature. This is NOT a JavaScript debugger.
+- src/components/DataLabPanel.tsx, src/utils/dataTable.ts, src/utils/charts.ts: existing table, CSV/XLSX export, chart, image, and crypto tooling.
+- src/i18n/en.ts and src/i18n/ar.ts: English/Arabic translations.
+- src/utils/fileSystem.ts and src/utils/storage.ts: language detection, virtual paths, imports, file helpers, persistence.
+
+Current Math Studio capabilities that must be reused and demonstrated
+----------------------------------------------------------------------
+- Worksheet language: .ms and .math files, evaluated by evaluateWorksheet(). Math.js is used as the expression engine.
+- Expressions, assignments, equations, units, symbolic unresolved variables, equation solving, polynomial routines, calculus, statistics, and mathematical output.
+- MS blocks: func, return, if/else if/else, for, while, do/while, break, continue, and imports of existing Math Studio modules.
+- Arrays/lists, rectangular matrices, ragged arrays for data display, dictionaries, and nested tensors of arbitrary rank. Bracket indexing is zero-based. Sequence subscripts such as x_i are one-based, except reserved constants.
+- Loop and conditional execution traces with variable snapshots.
+- 2D plots, coordinate geometry, 3D geometry/surfaces, and inline graph cards.
+- SI/US unit settings, DEG/RAD/GRAD angle modes, precision and output number-format settings.
+- Data Lab: table, charts, image-to-matrix and matrix-to-image work, and crypto demonstrations.
+- Arabic and English UI and Arabic mathematical input are already supported. New interface text must be translated in both languages and respect RTL layout.
+
+Existing JavaScript readiness — do not mistake dependencies for features
+-------------------------------------------------------------------------
+The package already lists @codemirror/lang-javascript, TypeScript, and esbuild, but this does not mean JavaScript files currently work end-to-end.
+- LanguageId in src/types/ide.ts does not currently include javascript or typescript.
+- detectLanguage() in src/utils/fileSystem.ts does not currently detect .js/.mjs files.
+- getLanguageLabel() has no JavaScript label.
+- getLanguageExtension() in CodeEditorPane currently wires Math Studio, JSON, and Markdown; it does not wire the installed JavaScript CodeMirror package.
+- JavaScript is not currently evaluated by App.tsx. Non-MS files are not passed to a JS runtime.
+- The existing autocomplete is Math Studio-oriented; its math.* suggestions are not JavaScript language support.
+- There is no JavaScript runtime, compiler/transpilation pipeline, JS test runner, or JS source debugger currently connected to the editor.
+- DebugModal is for a failed MS worksheet line and must remain separate from a new JavaScript debugger.
+
+Verified archive facts (supplied mathStudio_v16_(1).zip)
+---------------------------------------------------------
+- The ZIP archive contains the actual project files, not merely a directory index. Its listing is metadata (paths/sizes), but the ZIP entries contain readable source contents. The supplied archive has 168 entries and includes src/App.tsx, src/engine/evaluate.ts, src/engine/mathScript.ts, src/engine/dataFunctions.ts, src/data/symbols.ts, React components, package.json, package-lock.json, README.md, and other project assets. Extract the archive or read individual entries; do not claim source code is absent because `unzip -l` only prints a listing.
+- The supplied extracted review copy is at `mathStoudi/` and has no node_modules directory. Install dependencies in the target project environment before attempting build/lint/tests. The archive includes package.json and package-lock.json.
+- package.json includes @codemirror/lang-javascript and esbuild, but their presence alone does not provide a JS editor/runtime. In this source version, CodeEditorPane does not import/wire the JavaScript language package; LanguageId omits javascript; detectLanguage() does not recognize .js/.mjs; and App.tsx routes non-MS files away from evaluateWorksheet() without invoking a JS runtime.
+- evaluateWorksheet() is currently a synchronous function. There is no existing JS execution runtime or MS-to-JS bridge in the supplied source. Do not describe async bridge support as existing functionality.
+- package.json has no test script, and no in-app challenge runner exists in this baseline.
+
+Project observations to check during implementation
+---------------------------------------------------
+- Keep the current math evaluator as the source of truth for MS execution; do not fork its language rules into a second implementation.
+- The existing import resolver is for .ms/.math modules. Add a distinct, explicitly typed JS module path rather than silently treating all imports as Math Studio modules.
+- Current virtual workspace imports resolve by workspace path; JS imports must follow a similarly clear and deterministic project path model.
+- The app state is concentrated in App.tsx. Extract focused hooks/services only where needed; avoid a broad unrelated rewrite.
+- Verified against the supplied v16 source: readSimple() in src/engine/mathScript.ts (currently around lines 101-129) has one opening-brace branch (`if (ch === '{') curly++`) and one closing-brace branch. No duplicate opening-brace condition is present in this archive. Do not refactor or change this parser based on the earlier duplicate-condition report. If a different source version is supplied later, inspect that exact version and add a focused regression test before changing it.
+- Dependencies are not present in the supplied extracted working directory by default. Run install/build/lint/tests in the actual project environment after implementation; do not claim validation that was not run.
+
+-----------------------------------------------------------------------
+2. LEARNING LIBRARY — VISIBLE FOLDER AND FILE STRUCTURE
+-----------------------------------------------------------------------
+
+Create a real learning library inside the Math Studio workspace. Use the existing Explorer tree and normal .ms files so learners can open, read, edit, run, duplicate, and export the material. Folder names and filenames should be clear, stable, and language-neutral where possible. Display translated folder/file descriptions in the UI if the current model supports it.
+
+Required suggested tree (you may improve names, but preserve all subject coverage):
+
+Learning Library/
+  00 - Start Here/
+    README.ms
+    MS Language Quick Start.ms
+    Comments Variables and Values.ms
+    Functions and Return Values.ms
+    Conditions and Loops.ms
+    Imports and Reusable Modules.ms
+    Arrays Matrices and Tensors.ms
+    Dictionaries and Indexing.ms
+    Units and Angle Modes.ms
+  01 - Symbols and Operators/
+    Powers and Roots/
+    Arithmetic Operators/
+    Equality and Relations/
+    Fractions and Algebraic Notation/
+    Grouping and Parentheses/
+    Sets and Logic/
+    Greek Letters and Relations/
+    Arabic Symbols and Commands/
+  02 - Core Mathematics Functions/
+    Arithmetic and Number Theory/
+    Powers Roots and Absolute Values/
+    Logarithms and Exponentials/
+    Trigonometry and Hyperbolic Functions/
+    Algebra Polynomial and Equation Solvers/
+    Calculus Limits and Series/
+    Differential Equations/
+    Matrices Vectors and Linear Algebra/
+    Statistics and Descriptive Analysis/
+  03 - Geometry and Graphing/
+    2D Points Lines and Shapes/
+    Area Perimeter and Distance/
+    3D Solids and Vectors/
+    Surfaces and 2D 3D Plots/
+  04 - Physics/
+    Physical Constants and Units/
+    Kinematics/
+    Forces and Newton Laws/
+    Work Energy and Momentum/
+    Gravitation/
+    Electricity and Power/
+    Dimensional Analysis and Unit Conversion/
+  05 - Chemistry/
+    Reaction Equations/
+    Ideal Gas Law/
+    Moles and Molarity/
+    pH and Gibbs Energy/
+  06 - Machine Learning and AI/
+    Activation Functions/
+    Loss Functions/
+    Normalization and Standardization/
+    Train Test Split and Confusion Matrix/
+    Metrics Precision Recall F1 Accuracy/
+    Linear Regression Ridge and OLS/
+    K Means Clustering/
+    Training Trace and Loss Curves/
+  07 - Statistics and Data Science/
+    Covariance Correlation and Percentiles/
+    Moving Average and EWMA/
+    Missing Data/
+    Probability Distributions PDF and CDF/
+    Histograms and Descriptive Statistics/
+  08 - Economics and Finance/
+    Present and Future Value/
+    Payment NPV and IRR/
+    CAGR Annuity and Elasticity/
+    ROI Break Even and CPI/
+    Inequality Gini and Lorenz Curve/
+  09 - Text and CSV/
+    Unicode and Arabic Text/
+    String Functions/
+    Tokenization Word Frequency and TF IDF/
+    CSV Parsing and Export/
+  10 - Cryptography and Encoding/
+    Classical Ciphers - Educational Only/
+    Base64 and Hex Encoding/
+    Hashing and HMAC/
+    Modular Arithmetic and RSA Demonstration/
+    AES GCM Demonstration/
+  11 - Image and Matrix Processing/
+    Image Matrix Basics/
+    Crop Resize and Flip/
+    Threshold and Normalization/
+    Convolution and Sobel Edges/
+    Histograms/
+  12 - JavaScript Programming/
+    JavaScript Quick Start.js
+    Variables Functions and Scope.js
+    Arrays Objects and Destructuring.js
+    Classes and Instances.js
+    Modules and Exports.js
+    Async and Promises.js
+    Error Handling.js
+    External Library Example.js (only when the library is actually available to the runtime)
+    MS Calls JavaScript.ms
+  13 - Challenges and Tests/
+    01 - Beginner/
+    02 - Intermediate/
+    03 - Advanced/
+    04 - Mathematics/
+    05 - Physics and Chemistry/
+    06 - ML and Data Science/
+    07 - JavaScript/
+
+The final library must be comprehensive, not a small showcase. Generate one dedicated MS example file for every callable built-in function covered by the supported function catalog, and one dedicated MS example file for every palette symbol item. Shared introductory/topic worksheets may be added, but must not replace the per-function/per-symbol files. For JavaScript, provide focused example files covering every major language/runtime feature listed in Section 6.
+
+Stable inventory and coverage manifest
+--------------------------------------
+Create a single machine-readable learning catalog/manifest (for example src/data/learningCatalog.ts) that records:
+- stable item ID;
+- category/folder ID;
+- item kind: function, operator, symbol, constant, formula, MS language feature, or JavaScript feature;
+- canonical name and aliases;
+- actual source location/registration source;
+- signature/argument description where applicable;
+- example file path;
+- related exercise IDs;
+- support status: implemented, partial/limited, or not implemented.
+
+Use the manifest to detect missing examples. Add a coverage checker/test that proves every source-defined symbol palette item and every selected registered callable has a corresponding lesson path. Do not hand-maintain two drifting inventories.
+
+Use these existing definitions as the baseline inventory:
+- src/data/symbols.ts contains 13 palette categories and 160 palette items in the supplied source. Categories: powers (15), operators (8), grouping (1), division/algebra/complex (18), calculus (12), logs-trig (12), sets (11), geometry (18), matrices/arrays (12), physics (14), chemistry (11), relations/Greek (15), Arabic (13). Keep the category membership and source identity in sync with SYMBOL_CATEGORIES.
+- FUNCTION_REFERENCE and FORMULA_TEMPLATES in the same file are existing documentation examples. Expand and link them; do not duplicate them into an unrelated second catalog.
+- src/engine/dataFunctions.ts currently exports DATA_FUNCTIONS, with groups described below. Use the actual export object as ground truth (including aliases), not just README text.
+- The main evaluator exposes Math.js functions and the native JavaScript Math namespace through its worksheet scope. Catalog the intentionally supported public functions for learners. Do not blindly list every internal/private library implementation detail.
+
+-----------------------------------------------------------------------
+3. REQUIREMENTS FOR EACH MS FUNCTION / SYMBOL LESSON FILE
+-----------------------------------------------------------------------
+
+Every file must be executable as a normal Math Studio worksheet. It must use actual project syntax and actual currently available names. Do not invent functions or silently assume that a formula has a dedicated built-in solver.
+
+Use the following consistent structure in every lesson:
+1. A clear title and learning objective.
+2. What the function/symbol/formula means, written in plain English and Arabic where the app supports localized descriptions.
+3. Exact syntax/signature and meaning of each argument. State optional arguments and defaults only when verified in code.
+4. The mathematical definition or the meaning of the symbol, including domain/range, unit, indexing, or angle-mode behavior when relevant.
+5. A smallest possible example.
+6. A worked example with comments that explain every meaningful line.
+7. At least one example of a realistic/composed use with other MS features.
+8. Expected result(s), displayed in comments or metadata and verified by running the worksheet in the real engine.
+9. Boundary/invalid-input example when applicable. Explain whether the engine returns an error, unresolved symbolic result, warning, or supported numeric result.
+10. A link/reference to the related challenge(s), if available.
+
+Formatting and correctness rules
+--------------------------------
+- Use valid .ms syntax. Use // for explanatory line comments. A line beginning with # is used by the editor as a section heading; do not use # as an ordinary inline code comment.
+- Use the current Math Studio spelling, case, and argument order. For example, use sigmoid(x), not a made-up alias. Preserve documented aliases such as loss_curve where supported.
+- Never state that a function is implemented merely because it appears in a symbol palette or formula template. Check whether the evaluator actually supports it. If a palette item is a notation-only symbol, teach its insertion/meaning and show a valid context in which it can be used; clearly label unsupported executable syntax rather than inventing an evaluator result.
+- Distinguish a general expression evaluated by Math.js from a dedicated Math Studio extension.
+- Explain DEG/RAD/GRAD behavior for trigonometric examples. Ensure examples state the expected angle mode or use an unambiguous unit-aware input.
+- Explain zero-based bracket indexing and one-based sequence subscripts where relevant. Explain tensor shape and rank without flattening multidimensional examples.
+- Keep arrays/matrices at their actual size. Do not replace an arbitrary-size 3×5 example with a fixed 2×2/3×3 assumption.
+- Keep mathematical symbol previews, executable source, and comments conceptually aligned.
+- Avoid huge one-file encyclopedias. Each per-function/per-symbol program should teach one item and be short enough to run/inspect independently.
+- Reuse the project's existing Arabic/English terminology and preserve RTL friendliness in UI labels.
+
+Recommended standard layout inside an individual file
+-----------------------------------------------------
+
+// 1. Purpose and definition
+// 2. Syntax and arguments
+// 3. Basic example
+basicResult = ...
+
+// 4. Step-by-step annotated example
+inputValue = ...
+result = functionName(inputValue)
+
+// 5. Real use / composition
+...
+
+// 6. Expected behavior and edge cases
+...
+
+Do not add pseudo-code or prose in a place where the MS evaluator will try to execute it. Keep explanations as valid // comments or editor section headings.
+
+Specific required example: sigmoid
+----------------------------------
+Create a dedicated file such as:
+Learning Library/06 - Machine Learning and AI/Activation Functions/sigmoid.ms
+
+It must demonstrate both the built-in function and how a learner can write an equivalent scalar MS function. For example (verify against the real evaluator):
+
+// Built-in sigmoid: 1 / (1 + e^(-x))
+zero = sigmoid(0)
+positive = sigmoid(2)
+negative = sigmoid(-2)
+
+// Build the scalar function in MS using the supported math namespace.
+func sigmoidFromScratch(x) {
+  return 1 / (1 + math.exp(-x))
+}
+
+customZero = sigmoidFromScratch(0)
+customPositive = sigmoidFromScratch(2)
+
+// Built-in function supports element-wise list/matrix inputs.
+values = sigmoid([-1, 0, 1])
+
+Expected values (compare numerically, not as formatted text):
+- sigmoid(0) = 0.5
+- sigmoid(2) is approximately 0.8807970779778823
+- sigmoid(-2) is approximately 0.11920292202211755
+- sigmoid([-1,0,1]) has the same list shape and values approximately [0.2689414213699951, 0.5, 0.7310585786300049].
+
+If a particular MS user-defined function cannot accept an array in the current engine, keep the custom implementation scalar and explain that built-in sigmoid has list/matrix mapping support. Do not overstate MS user-function behavior.
+
+-----------------------------------------------------------------------
+4. REQUIRED FUNCTIONAL COVERAGE
+-----------------------------------------------------------------------
+
+The following lists are the current v16 baseline. The implementing AI must verify actual exports and evaluator wiring before writing examples, retain aliases, and update this inventory if the source has changed.
+
+A. Existing custom ML / AI functions (src/engine/dataFunctions.ts)
+- Activations: sigmoid, relu, leaky_relu, elu, gelu, softmax.
+- Losses: mse, mae, huber, cross_entropy, bce.
+- Data preparation: normalize, standardize, zscore, train_test_split.
+- Classification metrics: confusion_matrix, accuracy, precision, recall, f1.
+- Regression/model helpers: linear_fit, ridge_fit, ols_summary.
+- Clustering/training: kmeans, training_trace, loss_curve (alias of training_trace).
+- Explain `confusion_matrix` orientation correctly: rows are actual classes and columns are predicted classes, as described in the current project documentation.
+- Explain training_trace/loss_curve output as the actual epoch/loss series returned by this implementation; do not promise a full neural-network trainer.
+
+B. Existing custom statistics/data-science functions
+- covariance, corr, percentile, moving_avg, ewma, dropna, fillna, pdf, cdf.
+- Also cover the evaluator-level statistical helpers: sum, prod/product, mean/average/avg, median, mode, variance, std/stddev, quantile, cumsum, min, max.
+- Explain population-vs-sample behavior, accepted percentile/quantile scale, supported probability distribution names/parameters, and missing-value conventions directly from the implementation. Do not infer a statistical convention without checking the code.
+
+C. Existing custom economics/finance functions
+- pv, fv, npv, irr, pmt, cagr, annuity, elasticity, roi, break_even, CPI_index, gini, lorenz_points.
+- Document the current spreadsheet sign convention for PV/FV/PMT functions and the fact that npv uses the first cash flow at t=0 (check the implementation/README).
+- Include invalid-domain cases and financial assumptions; avoid presenting educational helpers as professional accounting advice.
+
+D. Existing text and language functions
+- len, lower, upper, trim, split, join, substr, replace, contains, starts_with, ends_with, regex_match, tokenize, word_freq, tfidf_vec.
+- Explicitly test Unicode/Arabic behavior. The implementation uses Unicode-aware tokenization and code-point-aware string handling in some operations; state exactly what is verified.
+
+E. Existing cryptography and encoding functions
+- Classical educational ciphers: caesar_encrypt, caesar_decrypt, vigenere_encrypt, vigenere_decrypt, affine_encrypt, affine_decrypt, xor_cipher, xor_decipher, rail_fence_encrypt, rail_fence_decrypt.
+- Encoding: base64_encode, base64_decode, hex_encode, hex_decode.
+- Hash/MAC: sha256, sha512, hmac_sha256, blake3.
+- Modular arithmetic/demo RSA: mod_pow, mod_inverse, rsa_keygen_demo, rsa_encrypt_demo, rsa_decrypt_demo.
+- Worksheet AES demo: aes_gcm_encrypt, aes_gcm_decrypt.
+- Clearly label classical ciphers, toy RSA, and the worksheet AES-GCM passphrase scheme as educational demonstrations only. Do not describe them as production-secure cryptography. Document deterministic/demo nonce behavior and key derivation exactly as implemented.
+- Data Lab's Web Crypto AES-256-GCM/RSA-OAEP-2048 features are separate UI flows. Do not conflate them with the worksheet demo functions.
+
+F. CSV functions
+- to_csv, parse_csv, plus the UI helper exports parseCsv and toCsv where they are used by components.
+- Cover quoted fields, delimiters, line endings, blank cells, BOM option, and Arabic/Excel workflows.
+
+G. Image/matrix worksheet functions
+- crop, resize, flip, threshold, normalize_matrix, convolution2d, edge_sobel, histogram.
+- Document rectangular-matrix requirements, index origin, output dimensions, interpolation/correlation behavior, zero padding, and invalid inputs based on code.
+- Explain that image import/export/conversion also exists in Data Lab UI and that large-image limits/warnings are UI constraints, not a reason to silently truncate.
+
+H. Core math and symbolic functions
+- Cover all supported mathematical names already surfaced by the engine, symbol palette, FUNCTION_REFERENCE, and autocomplete, including arithmetic, abs, roots, powers, logs, trigonometric and hyperbolic functions, combinatorics, gcd/lcm/modulo/primality, statistics, matrix operations, sums/products, derivatives, integrals, limits, equation solving, inequalities, sets, polynomial factor/expand/division/base conversions, and supported differential equations.
+- Include specific symbolic helper commands implemented in src/engine/symbolic.ts: gauss, partfrac, taylor, maclaurin, polygcd, polylcm. Verify their public parser/evaluator names and arguments before writing lessons.
+- Do not claim that the ODE solver handles every ODE. The current documented subset is bounded (first-order linear constant-coefficient with supported forcing, and second-order homogeneous linear constant-coefficient forms). Unsupported forms must be shown as explicit diagnostics, not a fabricated solution.
+- Explain unresolved free variables and equations correctly. A symbolic expression with unbound variables is not a successful numeric result.
+
+I. Geometry and 3D functions / commands
+- Cover the public geometry commands actually recognized by src/engine/mathExtensions.ts and the evaluator, including the current 2D point/segment/line/vector/circle/triangle/rectangle/polygon/displacement families, area/distance helpers, 3D cube/box/sphere/cylinder/cone/pyramid/torus/vector/surface families, and any other verified command.
+- Verify exact command names and argument order before documenting them. The palette includes examples such as point, segment, circle, triangle, rect, polygon, displacement, cube3d, box3d, sphere3d, cylinder3d, cone3d, surface3d, and vector3d.
+- Keep formulas separate from visual geometry commands where appropriate.
+
+J. Physics and chemistry
+- Cover the actual existing physical constants: g_0 = 9.80665 m/s^2, c_0 = 299792458 m/s, h_p = 6.62607015e-34 J*s, k_B = 1.380649e-23 J/K, G_N = 6.67430e-11 m^3/(kg*s^2), e_0 = 1.602176634e-19 C, N_A = 6.02214076e23 mol^-1, and the shorthand g = 9.81 m/s^2 as supported by the evaluator. Explain their physical units and intended use accurately.
+- Cover existing unit syntax/conversion and formula examples from the palette/default worksheet: kinematics (v = v0 + a*t and displacement), F=ma, kinetic/potential energy, momentum, mass-energy, gravitation, Ohm's law, electrical power, ideal gas law, moles/molarity, pH, Gibbs energy, and supported chemical reaction notation.
+- Be precise: most physics items are ordinary unit-aware MS expressions/formula examples, not separate domain-specific solver functions. Do not imply there is a full physics simulation engine unless it is actually implemented.
+- Chemistry examples must distinguish a supported reaction-equation display/parse from a chemical-equilibrium or stoichiometry solver; only claim the latter if source code verifies it.
+
+K. Programming constructs in Math Studio
+- Dedicated lessons for assignment/expressions, comments/headings, user-defined func/return, if/else-if/else, for/while/do-while, break/continue, imports of .ms/.math modules, arrays, matrices/tensors, dictionary syntax, indexing/subscripts, and error handling/unresolved values.
+- Provide a complexity progression: a one-line example, a short function, nested control flow, a reusable imported module, then a combined mathematical program.
+
+-----------------------------------------------------------------------
+5. IN-APP TEST / CHALLENGE SYSTEM — RESULT-BASED GRADING
+-----------------------------------------------------------------------
+
+Build an actual interactive learning/test feature inside Math Studio. Static example worksheets are not enough. The learner must see a question, write a solution in the normal editor, run it, and receive a reliable pass/fail result plus useful feedback.
+
+User experience
+---------------
+- Add a discoverable Challenges/Tests entry that is reachable from the learning library and the app workbench.
+- Add a Tests tab to the existing BottomPanel (or a closely integrated test panel) without removing Results, Steps, Graph, Data Lab, Problems, Console, Output, or other existing tabs.
+- A challenge view must show: title, prompt, required output/contract, difficulty, topic, instructions, optional hints, test progress, passed/failed assertions, and the final result.
+- Provide a clear Run Tests button. Running a test evaluates the active candidate worksheet (or active JS project, for JS tasks) using the real execution engine, not a mock evaluator.
+- Show each assertion separately: pass/fail, expected, actual, tolerance/shape/type details, and an understandable error when the program does not execute.
+- Provide a learner-friendly retry flow. Preserve learner work; do not replace the editor buffer with a reference solution when a test runs.
+- Persist task progress and pass status in IndexedDB, keyed by stable task ID. Do not persist secrets or use unstable display titles as identifiers.
+- Add accessible keyboard navigation, mobile-friendly layout, and English/Arabic UI strings.
+
+Critical grading principle
+--------------------------
+Grade the observable result/behavior, not the implementation style.
+- If the prompt asks for a function with a required output, call the learner's required public function with the test inputs and compare its returned values with expected values.
+- The name/signature is part of the contract only when the prompt states it. The internal implementation, algorithm, variable names, loops, and expression style must be free.
+- If a prompt asks for a matrix with 3 rows and 5 columns, validate that the specified output variable is a two-dimensional 3×5 array/matrix. The cell values are deliberately unconstrained unless the question says otherwise. Do not require a particular nested-loop approach or hard-coded sample values.
+- If there are multiple valid representations, support all representations that the evaluator considers equivalent (for example native nested arrays and math.js matrices after safe normalization).
+- Do not pass a task by searching the source text for a required expression. Execute the submission and inspect its results.
+- Do not let stale values from a previous run pass a challenge. Each run must start from a clean, well-defined test scope and use the current editor contents.
+- Test code/expected data must be trusted application-owned definitions, not arbitrary code supplied by the learner.
+
+Test definition model
+---------------------
+Create typed task definitions, preferably in a dedicated module such as src/data/challenges.ts. Each challenge should define:
+- id (stable unique string), title, prompt, topic/category, difficulty (beginner/intermediate/advanced), runtime (ms/javascript), starter instructions, optional starter code, hint list, and optional reference solution (hidden by default).
+- source file or target editor file.
+- target contract: required variable name, required function name and argument list, or a result selector. If a name is required, state it explicitly in the prompt.
+- one or more test cases with input values and expected outputs/constraints.
+- assertion definitions with types such as deepEqual, approxEqual, type, length, shape, rectangular, rank, keys, contains, predicate (trusted app-owned predicate only), and errorExpected.
+- tolerances: absolute and relative tolerance for floating-point comparisons.
+- feedback for common mistakes and optional hint levels.
+
+Recommended assertion semantics
+-------------------------------
+- deepEqual: structural comparison of arrays/objects after a safe canonical conversion.
+- approxEqual: compare numbers with absTol + relTol; do not compare formatted output strings.
+- shape: compare all dimensions, e.g. [3,5] for a 3-row, 5-column matrix.
+- rank: validate number of dimensions.
+- rectangular: every row has the same width.
+- type: validate number/string/boolean/array/object/function, subject to the evaluator's safe value model.
+- length: validate list/string length.
+- keys: validate required object keys without constraining unrelated keys unless configured.
+- contains: validate set/list/string membership.
+- predicate: call an application-authored checker with a safe normalized value; never eval the student's source as the predicate.
+- errorExpected: test explicit error handling and invalid inputs.
+
+For arrays and tensors, shape checks must preserve nested dimensions. Do not flatten before comparing dimensions. For floating point, default to an absolute tolerance around 1e-9 and a relative tolerance around 1e-7 unless the task defines a more appropriate value. Allow task-specific tolerances and document them.
+
+Execution isolation and state
+-----------------------------
+- Run each MS challenge against a fresh worksheet scope or a deterministic test reset. Do not share values from another challenge.
+- Use evaluateWorksheet() for MS source. The evaluator returns a WorksheetEvalSummary including results, diagnostics, variables, and scope. Do not rely on display text alone where the scope/actual value can be checked.
+- Avoid exposing internal engine functions or test fixtures to student worksheet scope.
+- Make sure loops/time-consuming tasks cannot freeze the UI; use bounded execution, worker execution where practical, and a hard time budget.
+- For JS challenges, run the same isolated JS sandbox/runtime described in Section 6. Tasks 23 and 24 exercise the synchronous MS-to-JS bridge. Task 25 is a JavaScript-only async/Promise task: it verifies async behavior inside the JS runtime and does not require the MS bridge to await a Promise. Use stable IDs such as `js-bridge-sync-basic`, `js-bridge-allowed-package`, and `js-async-promises`; the displayed numbers below are progression labels, not database IDs.
+
+Required exercise progression and sample tasks
+---------------------------------------------
+Create a substantial set of actual executable challenges, from easiest to hardest, including at least the following task types. Add additional tasks to achieve coverage for every topic and major function family. The numbered items are a suggested learning progression, not challenge IDs. Use stable machine IDs in the catalog. Items 23-24 use the synchronous MS-to-JS bridge; item 25 tests async JavaScript only, as defined in Section 6.
+
+Beginner:
+1. Create a numeric variable and calculate a simple expression. Check result value.
+2. Create a function square(n) and verify multiple inputs, including 0 and a negative input.
+3. Create a 3×5 two-dimensional array/matrix. Check rank=2, shape=[3,5], and rectangular=true. Do not check particular cell values.
+4. Create a list of a specified length. Check only length and array type.
+5. Use an if/else expression or block to produce a required numeric result.
+6. Write a loop that accumulates a sum. Check final numeric output, not the loop syntax.
+7. Create a simple physics formula such as F = m*a for specified inputs. Check the resulting magnitude and unit when appropriate.
+
+Intermediate:
+8. Build an MS function with a required signature and verify at least three input/output cases.
+9. Build a function equivalent to sigmoid and verify values at 0, positive, and negative inputs using tolerance.
+10. Build a function that transforms every item in a list, and verify result list shape and values.
+11. Create and index a 3D tensor. Check shape/rank and a selected nested element.
+12. Use a conditional and a loop together to filter/count values. Validate result list or count.
+13. Calculate mean, median, standard deviation, correlation, or regression and validate against known fixture data.
+14. Solve a kinematics, energy, electrical, or gas-law problem using unit-aware expressions.
+15. Write a reusable MS module and import it from another .ms file. Validate imported function output.
+16. Parse/produce CSV with quoted fields and Arabic text and check exact decoded structure.
+
+Advanced:
+17. Implement a multi-input matrix/data transformation. Check dimensions and numerical outputs.
+18. Use train_test_split with a fixed seed and verify deterministic structure/ratio where the contract supports it.
+19. Build a confusion matrix and verify orientation and class counts.
+20. Run a regression/cluster/data-analysis task and validate documented numeric outputs.
+21. Build an image-matrix operation pipeline (crop/resize/threshold/convolution) and verify shape/values.
+22. Demonstrate a crypto/encoding round trip. Compare decrypt(encrypt(message)) to the original; explicitly label educational algorithms.
+23. Use JavaScript to define/export a function or class method, call a public wrapper from MS, and validate the returned value.
+24. Use a JS module with an external dependency that is explicitly configured and bundled/allowed by the application, then call its exported function from MS.
+25. In a JavaScript challenge, write and call an async function using Promise/async/await; verify the resolved value and rejection handling through the JavaScript runner. This task does not test MS-to-JS async interop: the v1 bridge is deliberately synchronous and must reject Promise-returning exports with a clear diagnostic.
+
+Task authoring principle
+-----------------------
+Provide example tasks in a consistent style:
+- Prompt: what to build, what output is required, and any required public API name.
+- Constraints: only observable contract and relevant domain constraints.
+- Tests: one or more inputs/expected outputs or shape/type assertions.
+- Success: clear statement when all tests pass.
+- Feedback: explain which output failed and why, without requiring a particular internal method.
+
+Do not make all tests exact numeric equality. Include tolerance-based, structural, shape-only, type-only, and behavioral/round-trip tests as relevant.
+
+-----------------------------------------------------------------------
+6. JAVASCRIPT PROGRAMMING ENVIRONMENT AND MS → JS BRIDGE
+-----------------------------------------------------------------------
+
+Goal
+----
+Turn the existing CodeMirror editor/workspace into a proper JavaScript coding environment. A learner must be able to create .js/.mjs files, write functions and classes, import project modules, receive intelligent suggestions and diagnostics, run code, inspect errors, and debug execution. Math Studio worksheets may call exported JavaScript functions. JavaScript must not call the MS evaluator, manipulate MS worksheet execution, or call MS functions in reverse.
+
+Version-1 async and bridge decision (authoritative; removes ambiguity)
+-----------------------------------------------------------------------
+- Standalone JavaScript files must support browser-standard Promise, async functions, and `await` inside the JS execution environment. The JavaScript runner/test harness must await an async entry point and report resolved values and rejected errors correctly.
+- The first MS → JS bridge is intentionally SYNCHRONOUS. MS may call only explicitly exposed synchronous JS functions and receive structured-clone-compatible values. If an exposed function returns a Promise/thenable, detect it and raise a clear MS diagnostic; never pass a Promise object into the MS evaluator or display it as an ordinary result.
+- Do not refactor the currently synchronous evaluateWorksheet() pipeline solely to make the v1 bridge asynchronous. An async MS bridge is a separately scoped future enhancement, requiring an end-to-end async evaluation design, request IDs/cancellation, stale-result protection, and dedicated regression tests.
+- Challenge task 25 verifies async/Promise behavior in JavaScript itself. It must not claim to verify that MS awaits an asynchronous JS export. This resolves the apparent conflict between the async JS language requirement and the v1 synchronous bridge.
+- Export exposure policy: default local/educational builds use `workspace-direct`: any relative `.js`/`.mjs` file inside the active workspace may expose its named synchronous function exports to MS without a per-file manifest edit. Published/classroom builds may opt into `strict-manifest` by setting `VITE_MS_JS_BRIDGE_POLICY=strict-manifest`; only then does the host-owned `src/data/javascriptBridgeManifest.ts` allowlist control exposure. `ms-js-bridge.json` is informational only and cannot authorize exports. Classes/constants are not callable bridge functions; expose a named synchronous wrapper function. There is no broad general-purpose permission framework in v1. Network access remains disabled by default; third-party packages must be in the project build-time allowlist. A JS module cannot grant itself host capabilities.
+
+Required JS file support
+------------------------
+- Add .js and .mjs as recognized file types. Add a clear JavaScript LanguageId (and TypeScript only if you truly implement it end-to-end; do not label TypeScript support merely because the TypeScript compiler package is installed).
+- Update LanguageId, detectLanguage(), getLanguageLabel(), CodeEditorPane language extension selection, FileIcon, Explorer, save/load/export/import behavior, and status bar labels.
+- Wire the already-installed @codemirror/lang-javascript package into CodeMirror. Use JavaScript mode with module support and optionally JSX only if JSX is actually parsed/transformed and executed.
+- Support modern browser JavaScript syntax, including let/const, functions, arrow functions, closures, classes, constructors, inheritance, getters/setters, arrays, objects, destructuring, spread/rest, template literals, optional chaining, modules, import/export, try/catch/finally, promises, async/await, and standard iteration syntax.
+- Preserve current Math Studio editor behavior for .ms files. Language-specific extensions, autocomplete, lint, run actions, diagnostics, and toolbars must be selected based on the active file language.
+- Include standard editor conveniences: syntax highlighting, bracket matching/auto-close, folding, indentation, undo/redo, find/replace, snippets, code completion, diagnostics, format action, line/column info, and keyboard shortcuts.
+
+JavaScript execution and compile/diagnostic behavior
+---------------------------------------------------
+- Implement an actual execution service for JS files. Opening a JS file must not run it automatically unless a clearly configured Run/Auto Run action says so.
+- Add parse/compile diagnostics with file and line/column locations. JavaScript is normally JIT-executed by the browser engine; describe this accurately. If you bundle or transpile ES modules, show compilation/bundle errors and source mappings. Do not promise a separate native compiler where none exists.
+- Use a proper JS parser/compiler/bundler pipeline appropriate to the runtime. esbuild is already present as a project dependency but is currently a build-time tool; do not assume it is available for dynamic browser-side compilation without implementing and verifying that capability.
+- Provide JavaScript completion suggestions using local symbols, imported exports, standard ECMAScript globals/APIs, and configured dependency APIs. Avoid showing Math Studio-specific completions in a pure .js file.
+- Provide diagnostics for syntax errors, unresolved imports, and applicable static checks. Use a real JavaScript parser/linter or TypeScript language service in JS-checking mode; do not implement correctness with fragile regular expressions alone.
+- Keep JavaScript execution separate from the React host app. Do not execute learner code through eval/new Function in the main window or grant it access to App state, IndexedDB, workspace storage, DOM, or privileged host objects.
+
+Sandbox and security requirements
+---------------------------------
+- Execute code in a disposable isolated runtime (for example a sandboxed opaque-origin iframe with restrictive CSP, or a dedicated worker with a rigorously restricted API). Select and document the architecture after checking support for modules, external packages, async execution, termination, and debugging.
+- The host application must not expose its React tree, internal evaluator, file database, user settings, authentication/storage tokens, or unrestricted host functions to the JS context.
+- Apply execution timeout and cancellation. Infinite loops, runaway recursion, and oversized allocations must not hang the main UI. Terminate/reset the runtime when limits are exceeded.
+- In v1, block arbitrary network access entirely: learner code must not use fetch, WebSocket, or remote imports. Do not build a network-permission prompt in this scope. Third-party packages must be selected from a host-controlled build-time dependency allowlist and bundled with the application; a later network-enabled feature would require a separate security design and explicit approval.
+- Do not provide Node.js modules such as fs, child_process, process, or access to the user's operating system. This is a browser app. If server-side Node support is ever added, it must be a separate explicitly deployed backend with authentication, quota, sandboxing, and a separate threat model.
+- Permit only configured third-party libraries or project-bundled dependencies. Do not dynamically fetch arbitrary NPM package source from the internet at runtime.
+- Convert values crossing the MS/JS bridge into validated structured-clone-compatible data. Define how numbers, strings, booleans, null, arrays, plain objects, typed arrays, and errors are handled. Reject or explicitly wrap unsupported values such as DOM nodes, functions returned as data, cyclic objects, and arbitrary class instances. In workspace-direct mode, only named synchronous function exports are automatically exposed; in strict-manifest mode, they must also be listed by the host-owned manifest.
+- A JS module can have ordinary internal imports/exports and classes. Only named synchronous function exports admitted by the selected workspace-direct or strict-manifest policy may be called by MS. The bridge must not expose the MS runtime to the JS module.
+
+One-way interop contract: MS calls JavaScript, never the reverse
+---------------------------------------------------------------
+- Add a separate, explicit JS import mechanism; retain current `import "helpers.ms"` behavior for MS modules.
+- Use a documented syntax such as:
+
+  import js "./helpers.js" as helpers
+  answer = helpers.double(21)
+
+- The JavaScript file should use ES module exports:
+
+  export function double(value) {
+    return value * 2;
+  }
+
+  export class Calculator {
+    square(value) {
+      return value * value;
+    }
+  }
+
+- MS may call named synchronous function exports from any workspace-relative JS/MJS module in workspace-direct mode, or only host-manifest-listed functions in strict-manifest mode. If class methods need to be used from MS, expose a named wrapper function or a safe factory/adapter; do not serialize a live arbitrary class instance across the sandbox boundary.
+- Resolve JS module paths relative to the importing MS file and the virtual workspace, reject path traversal outside the workspace, detect circular imports, and provide precise diagnostics for missing or unsupported modules.
+- JS may import other JS modules and allowed package modules internally. The Math Studio host resolves and bundles these module dependencies. MS does not import internal JS source text or evaluate JS source itself.
+- The direction of control is always MS worksheet → application bridge → JS module → result/error → MS worksheet. Do not expose an API such as evaluateMS(), runWorksheet(), or callMathStudio() to JavaScript.
+- Do not allow JS to call into MS functions by callback, global variable, postMessage command, or injected API. Replies from the bridge are data/results only.
+- For v1, the MS bridge accepts synchronous exports only. Detect Promise/thenable return values and return a clear diagnostic such as `Async JavaScript exports are not supported by the v1 MS bridge`. Do not leak Promise objects into MS results. The standalone JS runner still supports async/await and awaits JS task entry points.
+- Keep v1 interop intentionally narrow: validated data in, explicitly exposed synchronous function call, validated data/error out. Do not add a general permission system. Use the host-controlled named-export exposure list and build-time dependency allowlist described above.
+
+JS runtime examples that must work
+----------------------------------
+1. Basic function:
+
+  export function triple(x) { return x * 3; }
+
+  MS:
+  import js "./triple.js" as jsTools
+  answer = jsTools.triple(7)
+
+2. Class written and used in JS:
+
+  export class Statistics {
+    mean(values) {
+      return values.reduce((total, value) => total + value, 0) / values.length;
+    }
+  }
+
+  export function mean(values) {
+    return new Statistics().mean(values);
+  }
+
+  MS:
+  import js "./statistics.js" as stats
+  average = stats.mean([2, 4, 6, 8])
+
+3. External dependency (only once configured):
+- Add a documented JS file that imports an actually bundled/allowlisted library.
+- Demonstrate that JavaScript can use the library and expose a simple function to MS.
+- Include a missing-package diagnostic and ensure no arbitrary package URL is downloaded from the learner's source.
+
+4. Async function (JavaScript runner only in v1):
+
+  export async function delayedValue(value) {
+    return Promise.resolve(value * 2);
+  }
+
+  The JavaScript test runner invokes/awaits this function and verifies that `await delayedValue(21)` resolves to 42. If the same Promise-returning export is called from an MS worksheet, the v1 bridge must reject it with a clear diagnostic. Do not show Promise internals as an MS value.
+
+JavaScript debugger requirements
+-------------------------------
+- Build a JS-specific debugger; keep the current Math Studio error explainer separate.
+- Support line breakpoints, Run/Continue, Pause where technically possible, Step Over, Step Into, Step Out, Restart, and Stop.
+- Display current source line, call stack, local variables/scope values, watch expressions where safe, and runtime errors with mapped source locations.
+- Support source maps for bundled/transpiled modules so stack locations map back to the workspace source.
+- Keep a clear distinction between syntax/static diagnostics and runtime exceptions.
+- Because normal browser application code does not receive unrestricted access to Chrome DevTools Protocol, do not claim VS Code-level debugger parity unless the chosen runtime genuinely provides it. Use a runtime with debugger hooks or an AST/source instrumentation strategy for deterministic breakpoints/step control. A simple “show console error” dialog is not a debugger.
+- Ensure the debugger operates only within the isolated JS context and cannot inspect the Math Studio application itself.
+
+JS suggestions / IntelliSense requirements
+------------------------------------------
+- Context-sensitive completions for JavaScript keywords, built-in globals, common browser APIs that are actually available in the sandbox, workspace variables/functions/classes, module exports, and allowed package exports.
+- Function parameter hints and documentation where type/signature metadata is known.
+- Import path completion for project .js/.mjs files.
+- Snippets for functions, arrow functions, classes, loops, conditionals, try/catch, import/export, and async functions.
+- Lint and completion results must never leak into MS worksheets and vice versa.
+- Provide a useful offline completion fallback when an external type/dependency index is unavailable.
+
+-----------------------------------------------------------------------
+7. INTEGRATION WITH EXISTING APP UI AND DATA MODEL
+-----------------------------------------------------------------------
+
+- Extend the existing Explorer to display the new Learning Library folders and JavaScript files. Do not create a separate static list outside the project workspace.
+- Add a clear mode/language label and language-appropriate Run action. MS files use evaluateWorksheet(); JS files use the isolated JS runtime.
+- Add Tests/Challenges to the workbench (suggested BottomPanel tab named Tests) and make tests reachable from their related learning files.
+- Keep existing Results/Steps/Graph/3D/Draw/Data Lab/Problems/Console/Output behavior intact.
+- Keep current MS inline results and graph cards working. JS results/errors must not accidentally be rendered as mathematical output.
+- Use existing theme CSS variables and responsive design conventions. New panels must work on phones, tablets, and desktop; no fixed desktop-only width.
+- Add every new user-visible string to both src/i18n/en.ts and src/i18n/ar.ts. Maintain current Arabic UI support and do not break math input's left-to-right source display.
+- Use accessible names, keyboard navigation, visible focus, and clear status states.
+- Do not alter print/PDF output unless the requested learning worksheets should print; if they do, make sure MS lesson comments/source and result placement remain legible.
+
+First-run library seeding and persistence
+-----------------------------------------
+- Add the learning library exactly once for new installations and migrate existing installations without clearing or overwriting user worksheets.
+- Use a new migration/version key distinct from the existing Math Studio migration key. Ensure the migration is idempotent.
+- For existing users with project.ms and other user files, insert only missing library folder/file IDs. If a library file already exists and the learner has edited it, preserve their version.
+- If the current data model needs a source/read-only/template marker, add it in a backward-compatible way and migrate safely. Do not make all existing files read-only.
+- Ensure folder parent IDs remain valid, paths are unique, deleting or moving a user file does not corrupt built-in items, and ZIP export includes intended files.
+- Decide whether seeded examples should be editable or opened as templates. If read-only originals are used, provide a “Copy to my worksheets” action. Do not silently block editing without a clone path.
+- Avoid generating huge duplicate initial Git snapshots. Keep version history behavior understandable and performant.
+
+-----------------------------------------------------------------------
+8. AUTOMATED ENGINE / UI REGRESSION TESTS
+-----------------------------------------------------------------------
+
+In-app learner challenges are not a replacement for developer tests. Add an automated test suite for the implementation itself (Vitest or another compatible tool; add a package test script).
+
+At minimum test:
+- Catalog coverage: all 13 symbol categories/160 palette items have a lesson file or a documented explicit exclusion with reason; every custom DATA_FUNCTIONS entry and every curated public core function has a lesson.
+- Representative lesson files run successfully through evaluateWorksheet().
+- Expected sigmoid values, scalar MS sigmoidFromScratch, and sigmoid list behavior.
+- Matrix shape assertions: 3×5, a rectangular matrix, a ragged array where intended, and higher-rank tensor indexing/shape behavior.
+- MS control flow, user-defined functions, imports, comments, and scope reset.
+- Numeric approximate comparisons, structural comparisons, shape-only assertions, invalid input, and expected errors.
+- Physics calculations with units and unit conversion; selected angle-mode trigonometry.
+- ML/statistics/economics/text/crypto/CSV/image-matrix functions: representative valid cases and invalid-input diagnostics.
+- JS editor language routing, module graph/import resolution, execution isolation, timeout/cancellation, source error mapping, and one-way MS-to-JS calls.
+- Verify that JS cannot access the MS evaluator or call back into it.
+- JavaScript async/Promise execution and rejection handling; verify that the synchronous MS bridge detects and rejects Promise/thenable return values with a clear diagnostic.
+- First-run seeding, migration idempotence, user file preservation, IndexedDB save/load, ZIP export, and English/Arabic UI labels.
+- Regression check that non-JS files do not accidentally run as JavaScript and MS files never use the JS execution path.
+
+Add an end-to-end smoke path for a new user: open a sigmoid lesson, run it, open a challenge, pass a shape-only 3×5 matrix task, open a .js example, run/debug it, then call its exported function from an MS worksheet.
+
+-----------------------------------------------------------------------
+9. DEFINITION OF DONE / ACCEPTANCE CRITERIA
+-----------------------------------------------------------------------
+
+The implementation is complete only when all of the following are true:
+
+Learning library
+- A genuine folder tree appears in the existing Explorer.
+- Every existing symbol palette item is mapped to an individual runnable or clearly marked notation-reference .ms file.
+- Every curated supported function (including the custom DATA_FUNCTIONS exports and relevant Math.js/evaluator functions) has its own lesson file.
+- Physics, chemistry, geometry, arrays/tensors, symbolic tools, and all other relevant areas are represented with accurate examples.
+- Examples include explanations, comments, basic usage, a worked example, expected behavior, and verified outputs.
+- No lesson claims a function is supported when the actual evaluator does not support it.
+
+Challenges/tests
+- The learner can select a task, see the prompt, write code in the editor, run the test, and receive assertion-by-assertion results.
+- Tests validate actual computed values/behavior, including tolerance and shape-only checks.
+- The 3×5 matrix task accepts any valid 3×5 matrix regardless of element values or construction method.
+- Function tasks validate multiple input/output cases and do not accept a function that only works for one test input.
+- Test runs use fresh predictable scopes and never pass because of stale results.
+- Progress persists safely without destroying student work.
+
+JavaScript
+- The user can create/open/save/rename/delete/export/import .js and .mjs files in the existing workspace.
+- JavaScript CodeMirror mode, formatting, completions, diagnostics, snippets, and import resolution actually work.
+- JavaScript executes in an isolated sandbox with cancellation/time limits, supports Promise/async/await in the JS runner, and documents browser-runtime limits.
+- JS functions and classes execute correctly in JS files.
+- MS can import and call explicitly exposed synchronous JS functions. Promise/thenable results are rejected clearly by the v1 bridge. JS cannot call the MS evaluator or invoke MS execution in reverse.
+- External libraries work only when explicitly bundled/allowed, with clear diagnostics for unavailable modules.
+- The JS debugger supports real breakpoint/step/stack/scope functionality or the UI clearly identifies the exact subset supported. Do not label a basic error modal as a full debugger.
+
+Quality
+- Existing Math Studio workflows continue to work.
+- English and Arabic labels are present.
+- New library files are seeded without erasing a current user's data.
+- TypeScript lint, production build, automated tests, and manual smoke tests pass in the target environment.
+- Report any requirement not completed, technical limitation, test not run, or remaining risk honestly.
+
+-----------------------------------------------------------------------
+10. IMPLEMENTATION ORDER
+-----------------------------------------------------------------------
+
+Work in the following order to reduce regressions:
+
+Phase 1 — Inventory and foundations
+1. Re-open and inspect the current project source and package versions.
+2. Verify evaluator registration names and actual function behavior.
+3. Create the canonical learning catalog and coverage rules.
+4. Design backward-compatible file/library seeding and migration.
+5. Add focused unit tests before generating hundreds of lesson files.
+
+Phase 2 — MS learning library
+6. Generate the folder tree and per-function/per-symbol .ms files from the canonical inventory.
+7. Add concise topic overview files and ensure each individual lesson is independent and executable.
+8. Run each file through evaluateWorksheet() and fix invalid examples.
+9. Add automated coverage checks so new functions/symbols cannot be added without a lesson.
+
+Phase 3 — Result-based challenges
+10. Implement the typed task/assertion model and trusted assertion runner.
+11. Add the Tests panel and challenge selection/progress UX.
+12. Add beginner-to-advanced challenge data across the requested topics.
+13. Test behavioral grading, shape-only grading, numeric tolerances, test isolation, and persistence.
+
+Phase 4 — JavaScript support
+14. Add JS file types and route CodeMirror/editor behavior by language.
+15. Implement JS parsing/diagnostics/completions and module handling.
+16. Implement the isolated JS execution runtime with limits and cancellation.
+17. Implement the one-way, synchronous MS → JS module bridge; reject Promise/thenable returns with a clear diagnostic. Keep async/await supported in standalone JS execution only.
+18. Implement genuine JS debugging with source locations.
+19. Add JS example files and JS-specific learner challenges.
+
+Phase 5 — Integration and verification
+20. Translate and test all UI additions in English and Arabic.
+21. Test mobile and desktop layouts, themes, file persistence, imports, and ZIP export.
+22. Run lint, production build, automated tests, and end-to-end smoke checks.
+23. Update README.md with actual supported features, syntax, limitations, and setup instructions. Update package metadata only when appropriate.
+24. Produce a concise completion report listing implemented parts, test evidence, and anything not yet supported.
+
+-----------------------------------------------------------------------
+11. NON-NEGOTIABLE RULES FOR THE NEXT AI SESSION
+-----------------------------------------------------------------------
+
+- Read this brief and inspect the supplied code before editing. This file is a task specification, not a substitute for source inspection.
+- Preserve the Math Studio identity, existing design system, workbench, evaluator, and language behavior.
+- Do not rebuild the app from scratch or replace the MS engine with JavaScript.
+- Do not add dummy folders containing only README placeholders. The per-item .ms programs and real challenges are required.
+- Do not add a static “test result” display. Execute the learner submission and check actual results.
+- Do not grade implementation details when the prompt only specifies an output contract.
+- Do not hard-code a particular matrix's cell values when only its 3×5 shape is required.
+- Do not claim full JS/VS Code support until execution, imports, diagnostics, completions, and the advertised debugger actually work.
+- Do not run untrusted JavaScript in the main application window.
+- Do not allow JS → MS callbacks or access to the MS evaluator. The only cross-language direction is MS → explicitly exposed JS exports.
+- Do not expose secrets or enable unrestricted network access for learner code.
+- Do not imply that browser JavaScript includes Node.js or unrestricted OS/file-system access.
+- Do not overwrite a learner's persisted files or modified library lessons during migrations.
+- Do not silently broaden the physics, chemistry, ODE, cryptography, or other capabilities beyond what the code genuinely supports.
+- Do not report a build/test as passing unless it was actually run and its output checked.
+
+END OF IMPLEMENTATION BRIEF
